@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conCacheDePrompt } from "@/lib/ai";
+import { conCacheDePrompt, MAX_TOKENS_DE_RESPUESTA } from "@/lib/ai";
 import { OPENROUTER_BASE_URL } from "@/lib/ai/presets";
 
 /**
@@ -72,5 +72,23 @@ describe("lo que no puede cambiar", () => {
     const out = conCacheDePrompt(entrada, OPENROUTER_BASE_URL);
     expect(out.length).toBe(4);
     expect(out.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+  });
+});
+
+/**
+ * 160 — El techo de la respuesta.
+ *
+ * Sin él, el proveedor reserva saldo por el máximo del modelo: 64.000 tokens
+ * en Sonnet 4.5, casi un dólar por mensaje. El 30-nov-2026 eso pausó a Colegio
+ * Cerritos con cincuenta dólares en la cuenta: «You requested up to 64000
+ * tokens, but can only afford 63712». Faltaban cuatro milésimas de dólar.
+ */
+describe("el techo de la respuesta", () => {
+  it("es holgado: cortar un JSON a la mitad cuesta un reintento entero", () => {
+    expect(MAX_TOKENS_DE_RESPUESTA).toBeGreaterThanOrEqual(2_000);
+  });
+
+  it("y muy por debajo del máximo del modelo, que es lo que se reservaba", () => {
+    expect(MAX_TOKENS_DE_RESPUESTA).toBeLessThan(64_000 / 4);
   });
 });

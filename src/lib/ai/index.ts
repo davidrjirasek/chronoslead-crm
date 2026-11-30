@@ -260,6 +260,28 @@ export function conCacheDePrompt(
   );
 }
 
+
+/**
+ * 160 — Cuánto puede responder el modelo en un turno.
+ *
+ * Sin este número, el proveedor asume el máximo del modelo —64.000 tokens en
+ * Sonnet 4.5— y **reserva saldo para eso**: casi un dólar por mensaje, aunque
+ * la respuesta real sean doscientos tokens y cueste dos centavos.
+ *
+ * Lo que eso provoca no es gastar de más —se paga lo que se usa— sino que los
+ * turnos empiecen a fallar mucho ANTES de que se acabe la plata. Pasó el
+ * 30-nov-2026 a las 16:13 en Colegio Cerritos: «You requested up to 64000
+ * tokens, but can only afford 63712». Faltaban 288 tokens de margen, cuatro
+ * milésimas de dólar, y el 402 pausó al agente. Quedó mudo con saldo en la
+ * cuenta hasta que una persona apretó «Probar conexión».
+ *
+ * 4.000 es holgado a propósito: el agente contesta un JSON de unos cientos de
+ * tokens y el juez del Laboratorio algo más. Cortar una respuesta a la mitad
+ * la deja sin JSON válido, y eso cuesta un reintento entero — bastante más
+ * que la reserva que ahorraríamos apretando este número.
+ */
+export const MAX_TOKENS_DE_RESPUESTA = 4_000;
+
 async function callProvider(
   provider: AiProvider,
   model: string,
@@ -279,6 +301,7 @@ async function callProvider(
       body: JSON.stringify({
         model,
         messages: conCacheDePrompt(messages, provider.baseUrl),
+        max_tokens: MAX_TOKENS_DE_RESPUESTA,
       }),
       signal: controller.signal,
     });
