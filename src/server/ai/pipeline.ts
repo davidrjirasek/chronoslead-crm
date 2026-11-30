@@ -18,6 +18,7 @@ import {
 } from "@/server/ai/actions";
 import { HANDOFF_BACKUP_ACK, matchesHandoffIntent } from "@/server/ai/handoff";
 import {
+  bloqueDeAnuncio,
   buildAgentSystemPrompt,
   TURN_FORMAT_REMINDER,
 } from "@/server/ai/prompts";
@@ -379,7 +380,6 @@ export async function runAgentTurn(
               dato: consulta.datoPedido,
             }
           : null,
-        anuncio,
       }),
     },
     ...history
@@ -397,6 +397,14 @@ export async function runAgentTurn(
      * Va AL FINAL, después del historial: es el estado de AHORA, y ponerlo
      * antes lo dejaría enterrado bajo la conversación en cuanto esta crezca.
      */
+    /**
+     * 158 — El anuncio va acá y no en el prompt del sistema: ese se cachea, y
+     * la caché solo acierta si el prefijo es idéntico entre conversaciones.
+     * El anuncio cambia de persona a persona.
+     */
+    ...(anuncio
+      ? [{ role: "system" as const, content: bloqueDeAnuncio(anuncio.titular) }]
+      : []),
     ...(mapaDeHuecos
       ? [{ role: "system" as const, content: mapaDeHuecos }]
       : []),

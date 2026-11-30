@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { whatsappText } from "@/lib/social-text";
-import { buildAgentSystemPrompt } from "@/server/ai/prompts";
+import { bloqueDeAnuncio, buildAgentSystemPrompt } from "@/server/ai/prompts";
 import { normalizeZernioWhatsappInbound } from "@/server/whatsapp/zernio-ingest";
 
 /**
@@ -72,26 +72,26 @@ describe("el texto de la IA para WhatsApp", () => {
  * bachillerato: el anuncio estaba guardado y nunca le llegaba.
  */
 describe("el anuncio por el que llegó", () => {
-  it("sin anuncio el prompt no lo menciona: no gasta tokens", () => {
-    const p = buildAgentSystemPrompt({ ...base, anuncio: null });
-    expect(p).not.toContain("ANUNCIO");
-  });
-
-  it("con anuncio, el titular viaja tal cual", () => {
-    const p = buildAgentSystemPrompt({
-      ...base,
-      anuncio: { titular: "¡No hace falta ser alumno! Escuela de Patinaje Artístico" },
-    });
-    expect(p).toContain("Escuela de Patinaje Artístico");
+  it("el titular viaja tal cual", () => {
+    const b = bloqueDeAnuncio("¡No hace falta ser alumno! Escuela de Patinaje Artístico");
+    expect(b).toContain("Escuela de Patinaje Artístico");
   });
 
   it("y le dice qué hacer con una pregunta suelta, que es el caso real", () => {
-    const p = buildAgentSystemPrompt({
-      ...base,
-      anuncio: { titular: "Escuela de Patinaje" },
-    });
-    expect(p).toContain("«costo»");
-    expect(p).toContain("sin hacerle elegir");
+    const b = bloqueDeAnuncio("Escuela de Patinaje");
+    expect(b).toContain("«costo»");
+    expect(b).toContain("sin hacerle elegir");
+  });
+
+  /**
+   * 159 — La invariante que sostiene la caché. El prompt del sistema se cobra
+   * a una décima parte solo si es IDÉNTICO entre conversaciones; el anuncio
+   * cambia de persona a persona. Si alguien lo vuelve a meter ahí dentro, la
+   * caché deja de acertar y nadie se entera: la cuenta llega a fin de mes.
+   */
+  it("el anuncio NO está en el prompt del sistema: ahí rompería la caché", () => {
+    const p = buildAgentSystemPrompt(base);
+    expect(p).not.toContain("LLEGÓ POR UN ANUNCIO");
   });
 });
 

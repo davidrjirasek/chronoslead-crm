@@ -19,6 +19,28 @@ export function renderKb(entries: KbEntry[]): string {
 }
 
 /**
+ * 158 — El anuncio por el que llegó ESTA persona.
+ *
+ * Mensaje aparte, y no dentro del prompt del sistema, por dos razones que
+ * apuntan al mismo lado. La de arriba: es el estado de AHORA, como el mapa de
+ * huecos, y va al final para que no quede enterrado bajo la conversación.
+ *
+ * La de abajo, y es la que manda: **el prompt del sistema se cachea**. La
+ * caché cobra a una décima parte un prefijo que se repite igual, y para eso
+ * el prefijo tiene que ser idéntico entre conversaciones. El anuncio cambia
+ * de persona a persona: metido ahí dentro, partía el prefijo y la caché no
+ * acertaba nunca. Fuera, el prompt del sistema vuelve a ser idéntico para
+ * toda la organización.
+ */
+export function bloqueDeAnuncio(titular: string): string {
+  return [
+    `ESTA PERSONA LLEGÓ POR UN ANUNCIO. El anuncio decía: «${titular}»`,
+    "Eso es de lo que te viene a hablar. Si pregunta algo sin decir de qué —«costo», «horarios», «info»— se refiere a ESO, no al resto del negocio: contestale de eso directamente, sin hacerle elegir entre opciones que no mencionó.",
+    "Si del anuncio no tenés datos en tu conocimiento, ahí sí preguntá; pero preguntá por ese tema, no por otro.",
+  ].join("\n");
+}
+
+/**
  * 029 — Va al final de los mensajes del turno, después del historial. Las
  * respuestas anteriores del agente llegan como texto plano, y con ellas a la
  * vista el modelo contestaba en texto plano: cada turno después del primero
@@ -57,19 +79,6 @@ export function buildAgentSystemPrompt(input: {
     criterio: string | null;
     dato: string;
   } | null;
-  /**
-   * 158 — El anuncio por el que ESTA persona llegó, si llegó por uno.
-   *
-   * El dato se guardaba desde la 016 y solo se dibujaba en la pantalla: el
-   * modelo nunca lo veía. Visto el 28-nov-2026 en Colegio Cerritos — una
-   * clienta que venía del anuncio de la Escuela de Patinaje escribió
-   * «Costo», a secas, y el agente le preguntó por nivel inicial, primaria o
-   * bachillerato. No se equivocó: le faltaba la mitad de la frase.
-   *
-   * Null —el caso normal fuera de los clientes que pautan— y el prompt no
-   * gasta un token en hablar de anuncios.
-   */
-  anuncio?: { titular: string } | null;
 }): string {
   const { profile } = input;
   const recursos = input.agenda ? (input.recursos ?? []) : [];
@@ -136,13 +145,6 @@ export function buildAgentSystemPrompt(input: {
       : null,
     profile.greeting ? `Saludo sugerido para conversaciones nuevas: ${profile.greeting}` : null,
     `CONOCIMIENTO DEL NEGOCIO (tu única fuente de verdad; si algo no está aquí, NO lo inventes — di que lo confirmarás con el equipo o escala):\n${renderKb(input.kb)}`,
-    input.anuncio
-      ? [
-          `ESTA PERSONA LLEGÓ POR UN ANUNCIO. El anuncio decía: «${input.anuncio.titular}»`,
-          "Eso es de lo que te viene a hablar. Si pregunta algo sin decir de qué —«costo», «horarios», «info»— se refiere a ESO, no al resto del negocio: contestale de eso directamente, sin hacerle elegir entre opciones que no mencionó.",
-          "Si del anuncio no tenés datos en tu conocimiento, ahí sí preguntá; pero preguntá por ese tema, no por otro.",
-        ].join("\n")
-      : null,
     `Etapas del pipeline disponibles: ${stageNames}`,
     [
       "En cada turno respondes ÚNICAMENTE un objeto JSON con UNA acción:",

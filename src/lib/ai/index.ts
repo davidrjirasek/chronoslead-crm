@@ -1,5 +1,9 @@
 import type { z } from "zod";
-import { chatCompletionsUrl } from "@/lib/ai/presets";
+import {
+  apiRoot,
+  chatCompletionsUrl,
+  OPENROUTER_BASE_URL,
+} from "@/lib/ai/presets";
 import {
   resolveAiProvider,
   type AiProvider,
@@ -190,6 +194,72 @@ function detalleNoConfigurado(estado: Exclude<EstadoIa, { activa: true }>): stri
   }
 }
 
+
+/**
+ * 159 — Caché del prompt: lo mismo, cobrado a una décima parte.
+ *
+ * **El problema.** En cada turno se le manda al modelo TODO otra vez: las
+ * instrucciones del negocio, el conocimiento entero, las reglas. En Colegio
+ * Cerritos eso son ~8.000 tokens por mensaje, y el 95% es idéntico palabra
+ * por palabra al turno anterior. Se pagaba completo cada vez. El 30-nov-2026
+ * el panel de OpenRouter daba **0,0% de aciertos de caché** sobre 17 millones
+ * de tokens del mes: no estaba mal configurada, es que nunca se escribió.
+ *
+ * **Cómo funciona.** Se marca el primer mensaje de sistema con
+ * `cache_control`. La primera llamada lo escribe en la caché; durante los 5
+ * minutos siguientes, leerlo cuesta ~$0,30 por millón en vez de $3,00.
+ *
+ * **Por qué solo el PRIMER mensaje de sistema.** La caché acierta por
+ * prefijo exacto. Todo lo que cambia de conversación en conversación —el
+ * anuncio de origen, el mapa de huecos— viaja en mensajes aparte y DESPUÉS
+ * del historial; si estuviera dentro del primero, el prefijo sería distinto
+ * cada vez y no acertaría nunca.
+ *
+ * **Por qué solo con OpenRouter.** Es su extensión para los modelos de
+ * Anthropic. Un proveedor compatible cualquiera podría rechazar el campo, y
+ * un turno que revienta por intentar ahorrar sale carísimo.
+ */
+const MIN_CACHE_CHARS = 4_000;
+
+type MensajeDeApi =
+  | ChatMessage
+  | {
+      role: ChatMessage["role"];
+      content: {
+        type: "text";
+        text: string;
+        cache_control?: { type: "ephemeral" };
+      }[];
+    };
+
+/** PURA — decide y arma. Devuelve los mensajes tal cual si no corresponde. */
+export function conCacheDePrompt(
+  messages: ChatMessage[],
+  baseUrl: string
+): MensajeDeApi[] {
+  if (apiRoot(baseUrl) !== apiRoot(OPENROUTER_BASE_URL)) return messages;
+  const i = messages.findIndex((m) => m.role === "system");
+  // Por debajo del mínimo de Anthropic la caché no aplica, y marcarlo solo
+  // agrega ruido al pedido.
+  if (i === -1 || (messages[i]?.content.length ?? 0) < MIN_CACHE_CHARS) {
+    return messages;
+  }
+  return messages.map((m, n) =>
+    n === i
+      ? {
+          role: m.role,
+          content: [
+            {
+              type: "text" as const,
+              text: m.content,
+              cache_control: { type: "ephemeral" as const },
+            },
+          ],
+        }
+      : m
+  );
+}
+
 async function callProvider(
   provider: AiProvider,
   model: string,
@@ -206,7 +276,10 @@ async function callProvider(
         Authorization: `Bearer ${provider.token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ model, messages }),
+      body: JSON.stringify({
+        model,
+        messages: conCacheDePrompt(messages, provider.baseUrl),
+      }),
       signal: controller.signal,
     });
     if (!res.ok) {
