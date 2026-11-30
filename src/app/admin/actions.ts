@@ -433,6 +433,56 @@ export async function agendaDeRecursos(
 }
 
 /**
+ * 161 — El presupuesto mensual de IA de un cliente.
+ *
+ * **Vacío lo borra, y eso no es un error:** sin presupuesto el panel no marca
+ * nada y el cliente funciona igual. No se le inventa un número a nadie.
+ *
+ * Marca, no corta. Cortarle el agente a un cliente que está vendiendo cuesta
+ * más que la factura, y además quien decide qué hacer con el gasto es el
+ * operador, que es el que paga la cuenta del proveedor.
+ */
+export async function presupuestoDeIa(
+  _prev: ResultadoAccion,
+  formData: FormData
+): Promise<ResultadoAccion> {
+  const guardia = await exigirSuperadmin();
+  if (!guardia.ok) return guardia.resultado;
+
+  const datos = idSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+  });
+  if (!datos.success) return { error: "Cliente no indicado.", aviso: null };
+
+  const crudo = String(formData.get("presupuesto") ?? "").trim();
+  let centavos: number | null = null;
+  if (crudo !== "") {
+    // Se acepta «50», «50,5» y «50.5»: nadie escribe un punto decimal en
+    // Paraguay y rechazarlo por eso sería hacerle perder el tiempo.
+    const n = Number(crudo.replace(",", "."));
+    if (!Number.isFinite(n) || n <= 0) {
+      return { error: "El presupuesto tiene que ser un número mayor que cero, o vacío para quitarlo.", aviso: null };
+    }
+    centavos = Math.round(n * 100);
+  }
+
+  await getDb()
+    .update(schema.organization)
+    .set({ aiBudgetCents: centavos })
+    .where(eq(schema.organization.id, datos.data.organizationId));
+
+  registrar(
+    guardia.autor,
+    centavos === null
+      ? "presupuesto de IA quitado"
+      : `presupuesto de IA en ${(centavos / 100).toFixed(2)} USD`,
+    datos.data.organizationId
+  );
+  revalidatePath("/admin");
+  return { error: null, aviso: centavos === null ? "Presupuesto quitado." : "Presupuesto guardado." };
+}
+
+/**
  * 157 — Trae de Zernio los anuncios de las conversaciones que ya habían
  * entrado sin atribución.
  *

@@ -22,6 +22,7 @@ import {
   quitarSoporteDeCliente,
   marcarPago,
   agendaDeRecursos,
+  presupuestoDeIa,
   recuperarAnuncios,
   deshacerAnunciosRecuperados,
   rehacerAnuncios,
@@ -361,6 +362,10 @@ function Acciones({
     agendaDeRecursos,
     SIN_RESULTADO
   );
+  const [presupuesto, accionPresupuesto, presupuestoEnCurso] = useActionState(
+    presupuestoDeIa,
+    SIN_RESULTADO
+  );
 
   const suspendidoAMano =
     cliente.estado.estado === "suspendida" && cliente.estado.motivo === "manual";
@@ -371,7 +376,8 @@ function Acciones({
     enlace.error ??
     soporte.error ??
     baja.error ??
-    recursos.error;
+    recursos.error ??
+    presupuesto.error;
 
   return (
     <div className="space-y-4 border-t border-line bg-brand-tint/50 px-4 py-4">
@@ -620,6 +626,38 @@ function Acciones({
             <span className="text-xs text-text-3">
               {cliente.agendaResources ? "Encendida" : "Apagada"}
             </span>
+          </form>
+        </Bloque>
+
+        <Bloque
+          titulo="Presupuesto mensual de IA"
+          ayuda="Cuánto estás dispuesto a gastar por mes en este cliente, en dólares. Dejalo vacío para quitarlo. MARCA en el panel cuando se pasa, nunca apaga el agente: cortarle la atención a un cliente que está vendiendo cuesta más que la factura."
+        >
+          <form action={accionPresupuesto} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="organizationId" value={cliente.id} />
+            <div className="space-y-1">
+              <Label htmlFor={`presupuesto-${cliente.id}`} className="text-[11px]">
+                Dólares por mes
+              </Label>
+              <Input
+                id={`presupuesto-${cliente.id}`}
+                name="presupuesto"
+                inputMode="decimal"
+                defaultValue={
+                  cliente.supervision.presupuestoUsd === null
+                    ? ""
+                    : String(cliente.supervision.presupuestoUsd)
+                }
+                placeholder="sin presupuesto"
+                className="h-9 w-32"
+              />
+            </div>
+            <Button type="submit" size="sm" variant="outline" disabled={presupuestoEnCurso}>
+              {presupuestoEnCurso ? "Guardando…" : "Guardar"}
+            </Button>
+            {presupuesto.aviso && (
+              <span className="text-xs text-success-text">{presupuesto.aviso}</span>
+            )}
           </form>
         </Bloque>
 
@@ -928,16 +966,70 @@ function Supervision({
         }
       />
 
+      {/*
+        161 — Plata, no tokens.
+
+        El dueño preguntó por qué el panel decía «13.747.063 tokens» cuando lo
+        que necesitaba saber era que ese cliente le costaba $350 al mes. Los
+        tokens no son una unidad en la que nadie pueda decidir. Si el
+        proveedor no dio precios se vuelve a mostrar tokens, diciéndolo: un
+        número inventado sería una mentira con dos decimales.
+      */}
       <Senal
-        rotulo="Tokens del mes"
+        rotulo="Gasto del mes"
+        tono={
+          s.presupuestoUsd !== null &&
+          s.costoDelMesUsd !== null &&
+          s.costoDelMesUsd >= s.presupuestoUsd
+            ? "mal"
+            : s.presupuestoUsd !== null &&
+                s.costoDelMesUsd !== null &&
+                s.costoDelMesUsd >= s.presupuestoUsd * 0.8
+              ? "aviso"
+              : "neutro"
+        }
+        valor={
+          s.costoDelMesUsd === null
+            ? s.tokensDelMes === 0
+              ? "sin uso"
+              : `${miles(s.tokensDelMes)} tokens · sin precio`
+            : s.costoDelMesUsd === 0
+              ? "sin uso"
+              : dolares(s.costoDelMesUsd) +
+                (s.presupuestoUsd !== null ? ` de ${dolares(s.presupuestoUsd)}` : "")
+        }
+      />
+
+      <Senal
+        rotulo="Por conversación"
         tono="neutro"
         valor={
-          s.tokensDelMes === 0
-            ? "sin uso"
-            : s.tokensDesperdiciados > 0
-              ? `${miles(s.tokensDelMes)} · ${miles(s.tokensDesperdiciados)} perdidos`
-              : miles(s.tokensDelMes)
+          s.costoPorConversacionUsd === null
+            ? "—"
+            : dolares(s.costoPorConversacionUsd, 3)
         }
+      />
+
+      <Senal
+        rotulo="Tirado en reintentos"
+        tono={
+          s.tokensDelMes > 0 && s.tokensDesperdiciados / s.tokensDelMes > 0.25
+            ? "mal"
+            : s.tokensDesperdiciados > 0
+              ? "aviso"
+              : "bien"
+        }
+        valor={
+          s.tokensDesperdiciados === 0
+            ? "nada"
+            : `${Math.round((s.tokensDesperdiciados / Math.max(1, s.tokensDelMes)) * 100)}% · ${miles(s.tokensDesperdiciados)} tokens`
+        }
+      />
+
+      <Senal
+        rotulo="Modelo"
+        tono="neutro"
+        valor={s.modelo ? s.modelo.replace(/^[^/]+\//, "") : "sin configurar"}
       />
 
       <Senal
@@ -947,6 +1039,15 @@ function Supervision({
       />
     </div>
   );
+}
+
+/**
+ * 161 — Plata legible. Con tres decimales para el costo por conversación, que
+ * vive en los centavos: redondeado a dos, «$0,036» se vuelve «$0,04» y una
+ * diferencia del 10% desaparece de la pantalla.
+ */
+function dolares(v: number, decimales = 2): string {
+  return `$${v.toFixed(decimales)}`;
 }
 
 function Senal({

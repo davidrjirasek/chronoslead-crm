@@ -117,6 +117,25 @@ export const organization = pgTable("organization", {
    * descartó esa ceremonia cuando la configuración sola alcanza.
    */
   agendaResources: boolean("agenda_resources").notNull().default(false),
+  /**
+   * 161 — Presupuesto mensual de IA de este cliente, en dólares.
+   *
+   * **Vacío significa sin presupuesto, y eso NO es un error:** no se le
+   * inventa un número a nadie. Sin presupuesto cargado no se avisa nada y el
+   * cliente funciona como siempre.
+   *
+   * Al cruzarlo se MARCA en el panel del operador; nunca se pausa el agente.
+   * Cortarle la atención a un cliente que está vendiendo cuesta más que la
+   * factura — la misma razón por la que un 429 no pausa la credencial.
+   *
+   * Se marca en el panel y no se manda por WhatsApp porque **el presupuesto
+   * es del operador, no del cliente**: el que decide qué hacer con el gasto
+   * es quien paga la cuenta del proveedor.
+   *
+   * En centavos y entero: un `float` para plata acumula error, y acá el
+   * número se compara contra un umbral que alguien eligió a mano.
+   */
+  aiBudgetCents: integer("ai_budget_cents"),
 });
 
 export const member = pgTable("member", {

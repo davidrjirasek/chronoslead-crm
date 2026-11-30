@@ -1,5 +1,6 @@
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
+import { costoDeIntento, preciosDelProveedor } from "@/server/ai/precios";
 import { newId } from "@/lib/db/ids";
 import {
   estadoDeOrganizacion,
@@ -46,7 +47,34 @@ export type Supervision = {
   tokensDelMes: number;
   /** Tokens del mes que se fueron en intentos que no sirvieron. */
   tokensDesperdiciados: number;
+  /**
+   * 161 — Lo mismo, en plata. `null` = no se pudo poner precio.
+   *
+   * El dueño preguntó el 30-nov-2026 por qué su panel decía «13.747.063
+   * tokens» cuando lo que necesitaba saber era que ese cliente le costaba
+   * $350 al mes. Los tokens no son una unidad en la que nadie pueda decidir.
+   *
+   * Es un TECHO: `ai_usage` no distingue los tokens leídos de la caché del
+   * proveedor, que valen una décima parte. Sirve para decidir, no para
+   * facturar.
+   */
+  costoDelMesUsd: number | null;
+  /** Costo medio por conversación del mes. `null` = sin precio o sin conversaciones. */
+  costoPorConversacionUsd: number | null;
+  /** Con qué modelo piensa. `null` = no configuró ninguno. */
+  modelo: string | null;
+  /** 161 — Presupuesto mensual en dólares. `null` = sin presupuesto, no avisa. */
+  presupuestoUsd: number | null;
 };
+
+/** PURA — el costo medio por conversación. Sin conversaciones no hay media. */
+export function costoMedio(
+  costo: number | null,
+  conversaciones: number
+): number | null {
+  if (costo === null || conversaciones <= 0) return null;
+  return costo / conversaciones;
+}
 
 export async function listarPadron(): Promise<FilaDelPadron[]> {
   const db = getDb();
@@ -112,9 +140,59 @@ export async function listarPadron(): Promise<FilaDelPadron[]> {
           and u."created_at" >= date_trunc('month', now())
           and u."resultado" <> 'ok'
       )`.mapWith(Number),
+      // 161 — Conversaciones del mes, para el costo medio por conversación.
+      conversacionesDelMes: sql<number>`(
+        select count(*) from "conversation" c
+        where c."organization_id" = "organization"."id"
+          and c."created_at" >= date_trunc('month', now())
+          and c."is_test" = false
+      )`.mapWith(Number),
+      presupuestoCentavos: schema.organization.aiBudgetCents,
+      modelo: sql<string | null>`(
+        select a."model" from "ai_credentials" a
+        where a."organization_id" = "organization"."id" limit 1
+      )`,
     })
     .from(schema.organization)
     .orderBy(asc(schema.organization.createdAt));
+
+  /**
+   * 161 — El gasto del mes, agrupado por modelo, en UNA consulta.
+   *
+   * Por modelo porque el precio es del modelo, y dos clientes pueden usar
+   * uno distinto. Por entrada y salida por separado porque la salida cuesta
+   * cinco veces más.
+   */
+  const usoPorModelo = await db
+    .select({
+      organizationId: schema.aiUsage.organizationId,
+      model: schema.aiUsage.model,
+      entrada: sql<number>`coalesce(sum(${schema.aiUsage.promptTokens}), 0)`.mapWith(Number),
+      salida: sql<number>`coalesce(sum(${schema.aiUsage.completionTokens}), 0)`.mapWith(Number),
+    })
+    .from(schema.aiUsage)
+    .where(sql`${schema.aiUsage.createdAt} >= date_trunc('month', now())`)
+    .groupBy(schema.aiUsage.organizationId, schema.aiUsage.model);
+
+  /**
+   * Los precios los fija el proveedor, no nosotros. Si no contesta, esto
+   * queda en `null` y el panel vuelve a mostrar tokens: un número inventado
+   * sería una mentira con dos decimales.
+   */
+  const precios = await preciosDelProveedor();
+  const costoPorOrg = new Map<string, number | null>();
+  for (const u of usoPorModelo) {
+    const actual = costoPorOrg.get(u.organizationId);
+    if (actual === null) continue; // ya quedó sin precio por otro modelo
+    const costo = costoDeIntento(precios?.get(u.model), {
+      promptTokens: u.entrada,
+      completionTokens: u.salida,
+    });
+    // Un solo modelo sin precio deja la fila entera sin precio. Sumar lo que
+    // sí se pudo tasar daría un número más bajo que el real, y alguien lo
+    // leería como si fuera el total.
+    costoPorOrg.set(u.organizationId, costo === null ? null : (actual ?? 0) + costo);
+  }
 
   // Todos los pagos de una vez: una consulta por cliente dentro de un bucle es
   // el camino más corto a un panel que tarda con veinte clientes.
@@ -157,6 +235,14 @@ export async function listarPadron(): Promise<FilaDelPadron[]> {
       estadoIa: (f.estadoIa as Supervision["estadoIa"]) ?? null,
       tokensDelMes: f.tokensDelMes,
       tokensDesperdiciados: f.tokensDesperdiciados,
+      costoDelMesUsd: costoPorOrg.get(f.id) ?? (precios ? 0 : null),
+      costoPorConversacionUsd: costoMedio(
+        costoPorOrg.get(f.id) ?? (precios ? 0 : null),
+        f.conversacionesDelMes
+      ),
+      modelo: f.modelo ?? null,
+      presupuestoUsd:
+        f.presupuestoCentavos === null ? null : f.presupuestoCentavos / 100,
     },
     estado: estadoDeOrganizacion(
       {
