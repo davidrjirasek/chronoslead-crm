@@ -3200,6 +3200,125 @@ Más el filtro «Anuncios 64» sobre 96: no marca todo, discrimina.
    sospecha, no como hecho.
 3. **La marcha en seco va antes que la que escribe.** No como opción: primero.
 
+### Cuatro fallos que el agente no cometió (2026-11-29/30, spec 158)
+
+El dueño revisó la bandeja de Colegio Cerritos —que arrancó el 27-nov y para
+el 29 ya tenía 192 conversaciones— y trajo cuatro casos. Lo que une a tres de
+ellos: **el agente contestó bien con lo que tenía, y lo que tenía estaba
+incompleto.** Culpar al prompt habría tapado tres fallos de integración.
+
+**1 · El anuncio llegaba a la pantalla y no al modelo.** Una clienta que venía
+del anuncio de la Escuela de Patinaje escribió «Costo», a secas, y el agente
+le preguntó si era para nivel inicial, primaria o bachillerato. El dato existe
+desde la 016 en `ad_attribution` —`headline`, `sourceId`, `ctwaClid`— y solo
+se dibujaba en la tarjeta de la derecha. Ni `prompts.ts` ni `pipeline.ts` lo
+mencionaban. En Cerritos son **142 de 192 conversaciones**: casi todas
+contestadas a ciegas sobre el tema por el que la persona escribió.
+
+**2 · `[Unsupported message]` no lo escribimos nosotros.** No existe ese texto
+en el repo: lo manda **Zernio**, como `text` del mensaje, para los tipos que
+no sabe traducir —ubicación, tarjeta de contacto, encuesta, respuesta a
+botón—. El normalizador lo veía como texto normal y el agente contestó «no
+pude abrir el archivo que enviaste». No había archivo. **No es lo de la 149**:
+eso eran adjuntos reales a los que se les tiraba la URL, y sigue arreglado.
+
+La prueba que importa de este arreglo es la del caso contrario: un cliente que
+ESCRIBE «me sale unsupported message cuando te escribo» sigue siendo texto
+suyo. El marcador solo cuenta cuando el mensaje entero es eso. Sin esa
+distinción habríamos silenciado a alguien reportando un problema.
+
+**3 · En WhatsApp nadie traducía el formato.** `plainSocialText` quita las
+marcas en Instagram y Messenger (024). En WhatsApp, cuyo `textFormat` es
+`whatsapp`, el texto salía **tal cual**: a un padre le llegó literalmente
+`**Colonia General de Verano**`, con los asteriscos a la vista. WhatsApp
+dibuja `*negrita*` con UNO, no con dos. `whatsappText()` no quita: **traduce**
+el marcador doble de Markdown al simple del canal. Idempotente, como su
+hermano.
+
+**4 · El tope de las instrucciones era nuestro.** 8.000 caracteres, ni de Meta
+ni del modelo. Cerritos llegó a 7.754 y las reglas nuevas no entraban; fueron
+al conocimiento como parche. Subido a **24.000** y devueltas a su lugar: una
+regla de comportamiento rinde en las instrucciones, no mezclada con los datos
+del negocio.
+
+**Lo que el dueño pidió además, y es texto, no código:** contenido antes que
+precio y el precio por partes —derecho de admisión, matrícula y mensual, Plan
+Standard, costo anual— porque «en un chat nadie escribe párrafos largos»;
+contestar solo de la actividad que la persona ya nombró; y los nombres sin la
+palabra que sobra: **Colonia de Vacaciones** (nunca «Colonia General»),
+**Escuela de Patinaje Artístico** (también llamada «colonia sobre ruedas») y
+**Escuela de Robótica**, tres programas distintos.
+
+### La caché del prompt estaba en 0% (2026-11-30, spec 159)
+
+**El número que lo disparó.** El panel de OpenRouter, Activity del mes: 17
+millones de tokens, **0,0% de aciertos de caché**, precio mezclado $3,19 por
+millón, ~$54. De esos 17 millones, **13,7 son de Colegio Cerritos y entraron
+en cuatro días** —de 53.829 el 26-nov a 13.747.063 el 30—. A ese ritmo, ese
+cliente solo se va a $300 al mes.
+
+En cada turno se le manda al modelo TODO otra vez: instrucciones,
+conocimiento entero, reglas. ~8.000 tokens por mensaje en Cerritos, el 95%
+idéntico palabra por palabra al turno anterior, pagado completo. No estaba
+mal configurada: **nunca se escribió**.
+
+`conCacheDePrompt()` marca el PRIMER mensaje de sistema con `cache_control`.
+Lectura cacheada: $0,30 por millón contra $3,00. Solo con OpenRouter —es su
+extensión para Anthropic, y otro proveedor compatible podría rechazar el
+campo— y solo por encima de 4.000 caracteres, el mínimo de Anthropic.
+
+**Y hubo que deshacer algo del día anterior.** El bloque del anuncio de la 158
+estaba DENTRO del prompt del sistema, y el anuncio cambia de persona a
+persona. La caché acierta por prefijo EXACTO: ahí dentro, no habría acertado
+nunca. Salió a su propio mensaje después del historial, junto al mapa de
+huecos y por la misma razón que él. Hay una prueba cuyo único trabajo es
+defender eso —«el anuncio NO está en el prompt del sistema»— porque si alguien
+lo vuelve a meter, la caché deja de acertar **en silencio** y la cuenta llega
+a fin de mes.
+
+**Cómo se probó.** Typecheck, lint, 1.600 pruebas y build en verde; 23 nuevas
+entre las dos specs. **Lo verificado en vivo es el despliegue, no el ahorro**:
+la caché necesita tráfico real, dos mensajes de la misma organización con
+menos de cinco minutos entre ellos. El porcentaje se mira en el panel de
+OpenRouter al día siguiente.
+
+**Qué sigue, por orden de lo que cuesta.**
+
+- **Mirar el porcentaje de aciertos** el 1-dic. Si sigue en 0%, el arreglo no
+  sirvió. Si acierta poco, evaluar la caché de una hora en vez de cinco minutos
+- **El conocimiento va ENTERO en cada turno** (`renderKb()`). Las 36 entradas
+  de Cerritos viajan aunque pregunten por el horario de patinaje. Estaba
+  anotado como «un límite que va a aparecer»: apareció, y es la palanca más
+  grande que queda
+- **Los tokens tirados**: 2,6 millones este mes en llamadas cuyo JSON no
+  cumplió el esquema y se reintentaron. EDI Cerritos **64%**, Creativo 4D
+  **40%**, Cerritos 14%. Hay que MEDIR por qué antes de tocar nada
+- **Un modelo más barato** (Haiku 4.5 cuesta un tercio de Sonnet en todo).
+  Idea del dueño, que la va a consultar con Kevin. Si se evalúa, con el
+  Laboratorio: mismas conversaciones, los dos modelos, comparar veredictos. No
+  a ojo, porque el riesgo no es el precio sino un arancel inventado
+
+### Plantillas de reenganche en los ocho clientes (2026-11-30)
+
+Para retomar una conversación pasada la ventana de 24 horas. Son **MARKETING**
+y no utilidad: Meta reserva «utilidad» para una operación concreta ya
+existente, y un «volvemos a escribirte» no lo es. No es una opinión — las dos
+que Creativo 4D ya tenía aprobadas desde antes están categorizadas así.
+
+Por eso se reusó **palabra por palabra** el texto de
+`reenganche_consulta_pendiente` que Meta ya le había aprobado a Creativo, en
+vez de redactar uno nuevo. Más `reenganche_generico`, sin variable de tema.
+
+15 creadas: las dos en Castell, Colegio Cerritos, EDI Cerritos, Jerovia, Store
+Fit, The Student Store y ZA Climatización; solo la genérica en Creativo 4D,
+que ya tenía la otra. ZA Group no, que sigue sin WhatsApp.
+
+**Instagram no tiene plantillas.** Es un mecanismo de WhatsApp. Lo que tiene
+—y el producto ya lo usa desde la 024— es la **extensión de agente humano: 7
+días** durante los cuales puede escribir UNA PERSONA, no el agente. Pasados
+los 7 días no hay forma de reabrir: ni plantilla, ni etiqueta. Solo que la
+persona escriba, o que vuelva a entrar por un anuncio.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
