@@ -15,7 +15,7 @@ import {
 } from "@/server/whatsapp/credentials";
 import { sendZernioWhatsappText } from "@/server/whatsapp/zernio-send";
 import { isWindowOpen, replyWindow } from "@/server/inbox/window";
-import { plainSocialText } from "@/lib/social-text";
+import { plainSocialText, whatsappText } from "@/lib/social-text";
 import { IG_PREFIX } from "@/server/inbox/identity";
 import {
   getInstagramCredentialsByOrg,
@@ -458,10 +458,14 @@ export async function sendText(input: {
   // canal que no lo dibuja se le quitan las marcas ANTES de medir, enviar y
   // guardar: lo que queda en el hilo es lo que el cliente leyó. Lo que escribe
   // una persona no se toca.
-  const text =
-    input.aiGenerated && capabilitiesFor(canal).textFormat === "plain"
+  // 158 — Y en WhatsApp se TRADUCE en vez de quitar: el canal dibuja
+  // `*negrita*` pero no entiende el `**negrita**` de Markdown, que es como
+  // escribe el modelo. Sin esto el cliente ve los asteriscos.
+  const text = !input.aiGenerated
+    ? input.text
+    : capabilitiesFor(canal).textFormat === "plain"
       ? plainSocialText(input.text)
-      : input.text;
+      : whatsappText(input.text);
 
   // 022: el límite de longitud es del canal. WhatsApp y TikTok lo declaran en
   // caracteres y se comprueba aquí, antes de llamar a nadie; Instagram y

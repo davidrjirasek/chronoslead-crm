@@ -57,6 +57,19 @@ export function buildAgentSystemPrompt(input: {
     criterio: string | null;
     dato: string;
   } | null;
+  /**
+   * 158 — El anuncio por el que ESTA persona llegó, si llegó por uno.
+   *
+   * El dato se guardaba desde la 016 y solo se dibujaba en la pantalla: el
+   * modelo nunca lo veía. Visto el 28-nov-2026 en Colegio Cerritos — una
+   * clienta que venía del anuncio de la Escuela de Patinaje escribió
+   * «Costo», a secas, y el agente le preguntó por nivel inicial, primaria o
+   * bachillerato. No se equivocó: le faltaba la mitad de la frase.
+   *
+   * Null —el caso normal fuera de los clientes que pautan— y el prompt no
+   * gasta un token en hablar de anuncios.
+   */
+  anuncio?: { titular: string } | null;
 }): string {
   const { profile } = input;
   const recursos = input.agenda ? (input.recursos ?? []) : [];
@@ -123,6 +136,13 @@ export function buildAgentSystemPrompt(input: {
       : null,
     profile.greeting ? `Saludo sugerido para conversaciones nuevas: ${profile.greeting}` : null,
     `CONOCIMIENTO DEL NEGOCIO (tu única fuente de verdad; si algo no está aquí, NO lo inventes — di que lo confirmarás con el equipo o escala):\n${renderKb(input.kb)}`,
+    input.anuncio
+      ? [
+          `ESTA PERSONA LLEGÓ POR UN ANUNCIO. El anuncio decía: «${input.anuncio.titular}»`,
+          "Eso es de lo que te viene a hablar. Si pregunta algo sin decir de qué —«costo», «horarios», «info»— se refiere a ESO, no al resto del negocio: contestale de eso directamente, sin hacerle elegir entre opciones que no mencionó.",
+          "Si del anuncio no tenés datos en tu conocimiento, ahí sí preguntá; pero preguntá por ese tema, no por otro.",
+        ].join("\n")
+      : null,
     `Etapas del pipeline disponibles: ${stageNames}`,
     [
       "En cada turno respondes ÚNICAMENTE un objeto JSON con UNA acción:",

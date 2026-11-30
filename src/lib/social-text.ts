@@ -58,3 +58,49 @@ export function plainSocialText(text: string): string {
 
   return out.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => urls[Number(i)] ?? "");
 }
+
+
+/**
+ * 158 — El texto de la IA para WhatsApp.
+ *
+ * Hermano de `plainSocialText`, y existe por lo mismo visto del otro lado. En
+ * Instagram y Messenger se quitan TODAS las marcas porque el canal no dibuja
+ * ninguna. WhatsApp sí dibuja las suyas —`*negrita*`, `_cursiva_`— pero NO
+ * entiende Markdown, y el modelo escribe Markdown todo el tiempo.
+ *
+ * Visto en vivo el 29-nov-2026 en Colegio Cerritos: a un padre le llegó
+ * literalmente `**Colonia General de Verano**`, con los asteriscos a la
+ * vista. El canal pasaba el texto tal cual porque su formato no era `plain`,
+ * así que no había nadie que lo tradujera.
+ *
+ * Por eso no quita: TRADUCE. El marcador doble de Markdown pasa al simple de
+ * WhatsApp, que es el que el cliente ve dibujado. Lo que ya venía en formato
+ * de WhatsApp no se toca, y aplicarlo dos veces da lo mismo que una.
+ */
+export function whatsappText(text: string): string {
+  const urls: string[] = [];
+  const guardar = (url: string) => {
+    urls.push(url);
+    return `\u0000${urls.length - 1}\u0000`;
+  };
+
+  const out = text
+    // El mismo apartado de URLs que `plainSocialText`, y por lo mismo: los
+    // guiones bajos de una dirección no son cursivas.
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) =>
+      label.trim() === url ? guardar(url) : `${label}: ${guardar(url)}`
+    )
+    .replace(/https?:\/\/[^\s<>]+/g, guardar)
+    .replace(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g, (_m, code: string) => code.replace(/\n$/, ""))
+    // # Título → Título. WhatsApp no tiene encabezados.
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$/gm, "$1")
+    // - uno → • uno. Exige espacio después, así que `*negrita*` no entra aquí.
+    .replace(/^([ \t]*)[-*+][ \t]+(?=\S)/gm, "$1• ")
+    // Lo único que de verdad cambia respecto al otro: el doble se vuelve
+    // simple en vez de desaparecer.
+    .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, "*$1*")
+    .replace(/__(?=\S)([^\n]*?\S)__/g, "_$1_")
+    .replace(/~~(?=\S)([^\n]*?\S)~~/g, "~$1~");
+
+  return out.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => urls[Number(i)] ?? "");
+}

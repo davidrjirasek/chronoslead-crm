@@ -27,6 +27,7 @@ import {
   ordenarParaElTurno,
   quedanDebidos,
 } from "@/server/ai/orden-turno";
+import { getAttributionForConversation } from "@/server/attribution/store";
 import { agendaEnabled } from "@/server/agenda/flag";
 import {
   lineasDeRecursos,
@@ -345,6 +346,23 @@ export async function runAgentTurn(
   // Null —el caso normal— y el modelo ni se entera de que la acción existe.
   const consulta = await consultaDisponible(organizationId);
 
+  /**
+   * 158 — El anuncio por el que llegó esta conversación.
+   *
+   * Se guardaba desde la 016 y solo se dibujaba en la tarjeta de la pantalla.
+   * El modelo contestaba a ciegas: en Cerritos, 142 de 192 conversaciones
+   * vienen de un anuncio, y a todas les faltaba la mitad de la pregunta.
+   *
+   * Jamás tumba el turno: si la lectura falla, se sigue sin anuncio, que es
+   * exactamente como venía funcionando hasta hoy.
+   */
+  const anuncio = await getAttributionForConversation(organizationId, conversationId)
+    .then((fila) => {
+      const titular = fila?.headline?.trim();
+      return titular ? { titular } : null;
+    })
+    .catch(() => null);
+
   const messages: ChatMessage[] = [
     {
       role: "system",
@@ -361,6 +379,7 @@ export async function runAgentTurn(
               dato: consulta.datoPedido,
             }
           : null,
+        anuncio,
       }),
     },
     ...history

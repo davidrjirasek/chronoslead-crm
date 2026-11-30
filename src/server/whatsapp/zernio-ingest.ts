@@ -176,6 +176,9 @@ function esDeWhatsapp(evt: ZernioEvent | null): evt is ZernioEvent {
   return Boolean(evt) && typeof evt === "object" && plataforma(evt) === "whatsapp";
 }
 
+/** El marcador de Zernio, con o sin corchetes y sin importar mayúsculas. */
+const ES_NO_SOPORTADO = /^\s*\[?\s*unsupported message\s*\]?\s*$/i;
+
 function conTexto(evt: ZernioEvent): {
   text: string | null;
   type: string;
@@ -187,7 +190,27 @@ function conTexto(evt: ZernioEvent): {
       : null;
   const adjunto = evt.message?.attachments?.[0];
   const kind = adjunto ? ATTACHMENT_TYPE[adjunto.type ?? ""] : null;
-  const type = text ? "text" : adjunto ? (kind ?? "unsupported") : null;
+  /**
+   * 158 — Lo que Zernio manda cuando el tipo de mensaje no sabe traducirlo.
+   *
+   * No viene adjunto: viene el literal `[Unsupported message]` EN EL TEXTO,
+   * como si lo hubiera escrito el cliente. Visto el 28-nov-2026 en Colegio
+   * Cerritos: el agente leyó esa frase y contestó «disculpá, no pude abrir el
+   * archivo que enviaste» — y no había ningún archivo. Pasa con ubicaciones,
+   * tarjetas de contacto, encuestas y respuestas a botones.
+   *
+   * Tratarlo como texto es lo que hace mentir al agente. Entra como
+   * `unsupported` y sin texto, que es lo que de verdad es: llegó algo que no
+   * podemos mostrar.
+   */
+  const marcador = text !== null && ES_NO_SOPORTADO.test(text);
+  const type = marcador
+    ? "unsupported"
+    : text
+      ? "text"
+      : adjunto
+        ? (kind ?? "unsupported")
+        : null;
   // Ni texto ni adjunto: no hay nada que ingerir.
   if (!type) return null;
 
@@ -197,7 +220,8 @@ function conTexto(evt: ZernioEvent): {
   // necesita el archivo.
   const url = typeof adjunto?.url === "string" ? adjunto.url.trim() : "";
   return {
-    text,
+    // Con el marcador NO hay texto: no lo escribió el cliente.
+    text: marcador ? null : text,
     type,
     adjunto: kind && url ? { kind: kind as AdjuntoDeZernio["kind"], url } : null,
   };
