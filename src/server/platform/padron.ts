@@ -48,6 +48,19 @@ export type Supervision = {
   /** Tokens del mes que se fueron en intentos que no sirvieron. */
   tokensDesperdiciados: number;
   /**
+   * 161 — POR QUÉ se tiraron, que es lo que decide el arreglo.
+   *
+   * `formato`: el modelo contestó en prosa y no había JSON que sacar. Eso se
+   * arregla en el prompt.
+   * `esquema`: contestó JSON, pero con una forma que no encaja — una acción
+   * que no existe, un campo que falta. Eso se arregla en el esquema o en
+   * cómo se le explican las acciones.
+   *
+   * Sin esta distinción, «40% tirado» no dice dónde mirar.
+   */
+  tiradoPorFormato: number;
+  tiradoPorEsquema: number;
+  /**
    * 161 — Lo mismo, en plata. `null` = no se pudo poner precio.
    *
    * El dueño preguntó el 30-nov-2026 por qué su panel decía «13.747.063
@@ -139,6 +152,18 @@ export async function listarPadron(): Promise<FilaDelPadron[]> {
         where u."organization_id" = "organization"."id"
           and u."created_at" >= date_trunc('month', now())
           and u."resultado" <> 'ok'
+      )`.mapWith(Number),
+      tiradoPorFormato: sql<number>`(
+        select coalesce(sum(u."total_tokens"), 0) from "ai_usage" u
+        where u."organization_id" = "organization"."id"
+          and u."created_at" >= date_trunc('month', now())
+          and u."resultado" = 'sin_json'
+      )`.mapWith(Number),
+      tiradoPorEsquema: sql<number>`(
+        select coalesce(sum(u."total_tokens"), 0) from "ai_usage" u
+        where u."organization_id" = "organization"."id"
+          and u."created_at" >= date_trunc('month', now())
+          and u."resultado" = 'no_cumple_esquema'
       )`.mapWith(Number),
       // 161 — Conversaciones del mes, para el costo medio por conversación.
       conversacionesDelMes: sql<number>`(
@@ -235,6 +260,8 @@ export async function listarPadron(): Promise<FilaDelPadron[]> {
       estadoIa: (f.estadoIa as Supervision["estadoIa"]) ?? null,
       tokensDelMes: f.tokensDelMes,
       tokensDesperdiciados: f.tokensDesperdiciados,
+      tiradoPorFormato: f.tiradoPorFormato,
+      tiradoPorEsquema: f.tiradoPorEsquema,
       costoDelMesUsd: costoPorOrg.get(f.id) ?? (precios ? 0 : null),
       costoPorConversacionUsd: costoMedio(
         costoPorOrg.get(f.id) ?? (precios ? 0 : null),

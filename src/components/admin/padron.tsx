@@ -1022,7 +1022,7 @@ function Supervision({
         valor={
           s.tokensDesperdiciados === 0
             ? "nada"
-            : `${Math.round((s.tokensDesperdiciados / Math.max(1, s.tokensDelMes)) * 100)}% · ${miles(s.tokensDesperdiciados)} tokens`
+            : `${Math.round((s.tokensDesperdiciados / Math.max(1, s.tokensDelMes)) * 100)}% · ${porQueSeTiro(s)}`
         }
       />
 
@@ -1046,6 +1046,25 @@ function Supervision({
  * vive en los centavos: redondeado a dos, «$0,036» se vuelve «$0,04» y una
  * diferencia del 10% desaparece de la pantalla.
  */
+/**
+ * 161 — Por qué se tiraron esos tokens, en dos palabras.
+ *
+ * «40% tirado» no dice dónde mirar. Si fue por FORMATO el modelo contestó en
+ * prosa y se arregla en el prompt; si fue por ESQUEMA contestó JSON con una
+ * forma que no encaja y se arregla en las acciones.
+ */
+function porQueSeTiro(s: {
+  tiradoPorFormato: number;
+  tiradoPorEsquema: number;
+}): string {
+  const f = s.tiradoPorFormato;
+  const e = s.tiradoPorEsquema;
+  if (f === 0 && e === 0) return "otro motivo";
+  if (e === 0) return "contestó en prosa";
+  if (f === 0) return "forma que no encaja";
+  return f >= e ? "sobre todo prosa" : "sobre todo la forma";
+}
+
 function dolares(v: number, decimales = 2): string {
   return `$${v.toFixed(decimales)}`;
 }
