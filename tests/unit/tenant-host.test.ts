@@ -137,3 +137,28 @@ describe("125 — el subdominio del panel de despliegue", () => {
     expect(SLUGS_RESERVADOS.has("onboarding")).toBe(true);
   });
 });
+
+describe("158 — un cliente con instancia propia", () => {
+  it("«blulory» no es un cliente de ESTA instancia", () => {
+    // Blulory corre en su propia aplicación, con su propia base y sin
+    // `EDITION=cloud`: el CRM de un solo negocio. Comparte el dominio
+    // —`blulory.chronoslead.com`— pero no la instancia, y el proxy enruta esa
+    // dirección a la otra aplicación.
+    //
+    // Si alguien lo diera de alta acá, DOS aplicaciones reclamarían la misma
+    // dirección y cuál contesta dependería del orden del proxy: un fallo que
+    // no da error, solo atiende mal. Por eso se resuelve «desconocido».
+    expect(
+      resolveTenantFromHost("blulory.chronoslead.com", "chronoslead.com").kind
+    ).toBe("desconocido");
+    expect(SLUGS_RESERVADOS.has("blulory")).toBe(true);
+  });
+
+  it("reservarlo no se lleva puestos los nombres parecidos", () => {
+    // La reserva es por nombre exacto: `blulory-motos` sigue siendo un slug
+    // válido si algún día hace falta uno dentro de esta instancia.
+    expect(
+      resolveTenantFromHost("blulory-motos.chronoslead.com", "chronoslead.com")
+    ).toEqual({ kind: "tenant", slug: "blulory-motos" });
+  });
+});

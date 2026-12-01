@@ -50,6 +50,20 @@ export const SLUGS_RESERVADOS = new Set([
    * plataforma— justamente por no querer quemar nombres que harán falta.
    */
   "onboarding",
+  /**
+   * 158 — Blulory NO vive en esta instancia.
+   *
+   * Es el primer cliente con instancia propia: misma máquina y mismo código,
+   * pero otra aplicación, otra base y sin `EDITION=cloud`, o sea el CRM de un
+   * solo negocio. Su dirección es `blulory.chronoslead.com` —subdominio de
+   * este dominio, aplicación distinta—, y el proxy la enruta allá.
+   *
+   * Por eso hay que reservarlo acá: si alguien diera de alta un cliente con
+   * este identificador, DOS aplicaciones reclamarían la misma dirección y
+   * cuál contesta dependería del orden del proxy. Un fallo que no da error,
+   * solo atiende mal. Mismo motivo que `coolify` y `onboarding`.
+   */
+  "blulory",
 ]);
 
 /**
