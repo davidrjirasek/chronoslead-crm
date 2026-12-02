@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { conCacheDePrompt, MAX_TOKENS_DE_RESPUESTA } from "@/lib/ai";
+import {
+  conCacheDePrompt,
+  formatoJson,
+  MAX_TOKENS_DE_RESPUESTA,
+} from "@/lib/ai";
 import { OPENROUTER_BASE_URL } from "@/lib/ai/presets";
 
 /**
@@ -90,5 +94,30 @@ describe("el techo de la respuesta", () => {
 
   it("y muy por debajo del máximo del modelo, que es lo que se reservaba", () => {
     expect(MAX_TOKENS_DE_RESPUESTA).toBeLessThan(64_000 / 4);
+  });
+});
+
+/**
+ * 163 — El formato, pedido por la API y no con palabras.
+ *
+ * El 2-dic-2026, con GLM 5.3 Flash en ocho clientes, el panel midió 31% de
+ * intentos tirados en Castell contra 10% con Sonnet, todos por el mismo
+ * motivo: el modelo contestaba en prosa. Cada uno costaba hasta tres llamadas.
+ */
+describe("obligar el formato", () => {
+  it("con OpenRouter se pide JSON y punto", () => {
+    expect(formatoJson(OPENROUTER_BASE_URL)).toEqual({ type: "json_object" });
+  });
+
+  it("con otro proveedor no se manda: podría rechazar el campo", () => {
+    // Un turno que revienta por ahorrar un reintento sale más caro que el
+    // reintento.
+    expect(formatoJson("https://api.groq.com/openai/v1")).toBeUndefined();
+  });
+
+  it("la base con y sin /v1 es la misma: no se pierde por una barra", () => {
+    expect(formatoJson("https://openrouter.ai/api/v1")).toEqual({
+      type: "json_object",
+    });
   });
 });

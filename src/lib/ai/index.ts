@@ -282,6 +282,39 @@ export function conCacheDePrompt(
  */
 export const MAX_TOKENS_DE_RESPUESTA = 4_000;
 
+
+/**
+ * 163 — Pedirle el formato con la API, no con palabras.
+ *
+ * Hasta acá el formato se pedía en el prompt —«respondes ÚNICAMENTE un objeto
+ * JSON»— y la red era el reintento: hasta tres llamadas por turno, todas
+ * pagadas. Con Sonnet alcanzaba; el 2-dic-2026, con GLM 5.3 Flash encendido en
+ * ocho clientes, el panel midió **31% de intentos tirados en Castell** contra
+ * el 10% de antes, y el motivo guardado era el mismo en todos: `sin_json`.
+ * El modelo contestaba en prosa.
+ *
+ * No era un problema de calidad del modelo sino de cómo se le pedía. La API
+ * tiene un modo que lo obliga: con `response_format: json_object` el proveedor
+ * no deja salir otra cosa. Los tres modelos en uso lo soportan.
+ *
+ * **Por qué `json_object` y no un esquema completo.** El esquema estricto
+ * atacaría también los fallos de FORMA —una acción que no existe—, pero esos
+ * eran casi cero en la medición, y convertir el esquema de Zod a JSON Schema
+ * pide una dependencia nueva. Se arregla lo que duele y se deja escrito lo
+ * otro.
+ *
+ * **Por qué solo con OpenRouter.** Un proveedor compatible cualquiera podría
+ * rechazar el campo, y un turno que revienta por intentar ahorrar un reintento
+ * sale mucho más caro que el reintento.
+ */
+export function formatoJson(
+  baseUrl: string
+): { type: "json_object" } | undefined {
+  return apiRoot(baseUrl) === apiRoot(OPENROUTER_BASE_URL)
+    ? { type: "json_object" }
+    : undefined;
+}
+
 async function callProvider(
   provider: AiProvider,
   model: string,
@@ -302,6 +335,7 @@ async function callProvider(
         model,
         messages: conCacheDePrompt(messages, provider.baseUrl),
         max_tokens: MAX_TOKENS_DE_RESPUESTA,
+        response_format: formatoJson(provider.baseUrl),
       }),
       signal: controller.signal,
     });
