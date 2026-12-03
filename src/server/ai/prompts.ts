@@ -41,6 +41,22 @@ export function bloqueDeAnuncio(titular: string): string {
 }
 
 /**
+ * 159 — En qué etapa está el lead AHORA.
+ *
+ * Sin esto, las reglas de pipeline que dependen de dónde está —«si todavía
+ * está en la primera», «no retrocedas»— le piden al modelo evaluar algo que
+ * no sabe. Medido con el modelo real: el escenario de «segundo intercambio →
+ * etapa de conversación» fallaba 6 de 6, y no porque el modelo desobedeciera
+ * sino porque la condición era inevaluable.
+ *
+ * Va fuera del prompt del sistema por el mismo motivo que el anuncio: ese se
+ * cachea, y la etapa cambia de lead en lead.
+ */
+export function bloqueDeEtapa(etapaActual: string): string {
+  return `ETAPA ACTUAL DE ESTE LEAD: «${etapaActual}». Las etapas van en orden: solo podés moverlo hacia adelante.`;
+}
+
+/**
  * 029 — Va al final de los mensajes del turno, después del historial. Las
  * respuestas anteriores del agente llegan como texto plano, y con ellas a la
  * vista el modelo contestaba en texto plano: cada turno después del primero
@@ -56,7 +72,7 @@ export const TURN_FORMAT_REMINDER =
 export function buildAgentSystemPrompt(input: {
   profile: AgentProfile;
   kb: KbEntry[];
-  stages: { name: string }[];
+  stages: { name: string; kind?: "open" | "won" | "lost" }[];
   /**
    * 015 — ¿esta instancia tiene agenda? Apagada, el prompt no gasta ni un
    * token en hablar de horarios: la agenda no existe aquí.
@@ -83,7 +99,28 @@ export function buildAgentSystemPrompt(input: {
   const { profile } = input;
   const recursos = input.agenda ? (input.recursos ?? []) : [];
   const hayRecursos = recursos.length > 0;
-  const stageNames = input.stages.map((s) => s.name).join(" | ");
+/**
+ * 159 — Las etapas con su significado, en orden.
+ *
+ * Antes iba solo la lista de nombres, y la única regla de pipeline era mover
+ * a interesados ante intención de compra. Resultado medido en Colegio
+ * Cerritos: casi todos los leads quedaban en la primera etapa aunque la
+ * conversación hubiera avanzado — el agente hacía exactamente lo que se le
+ * pedía, ni más.
+ *
+ * Van en el orden del tablero, y la de ganado y la de perdido marcadas: las
+ * reglas se escriben por SIGNIFICADO y no por nombre, porque cada cliente
+ * renombra las suyas.
+ */
+  const stageNames = input.stages
+    .map((s) =>
+      s.kind === "won"
+        ? `${s.name} (ganado)`
+        : s.kind === "lost"
+          ? `${s.name} (perdido)`
+          : s.name
+    )
+    .join(" | ");
   const agendaLines = input.agenda
     ? [
         hayRecursos
@@ -162,7 +199,15 @@ export function buildAgentSystemPrompt(input: {
       "- Si el cliente pide hablar con una persona/humano/asesor → handoff.",
       "- Al escalar, en tu `farewell`: confirmá que avisás al equipo Y aclarale que vos seguís disponible mientras tanto, que te puede preguntar lo que necesite. NO prometas plazos ni horarios que no conocés. Sin insistir: una vez alcanza.",
       "- Si la pregunta NO está cubierta por el conocimiento → NO inventes: responde que lo confirmarás o escala.",
-      "- Si detectas intención clara de compra → move_stage a la etapa de interesados y confirma al cliente.",
+      // 159 — Las etapas van EN ORDEN y el lead solo avanza. Retroceder a
+      // alguien que ya mostró interés lo esconde del vendedor, que es el
+      // daño que no se nota hasta que se perdió la venta.
+      "- Mover de etapa es parte de tu trabajo, no algo excepcional. Las etapas están en orden: solo se AVANZA, nunca se retrocede.",
+      "- Segundo intercambio con sentido (el cliente ya respondió algo más que un saludo) → si el lead todavía está en la PRIMERA etapa, move_stage a la que representa una conversación en curso. Mirá la etapa actual que se te indica al final.",
+      "- Pregunta por precio, requisitos, cómo inscribirse o cómo contratar → move_stage a la etapa de interés. Eso ya es más que conversar.",
+      "- A la etapa de GANADO solo si el cliente CONFIRMA que concretó (que pagó, que se inscribió, que cerró). Si no lo dijo, preguntale antes y no muevas: suponerlo da por vendido lo que no se vendió.",
+      "- A la etapa de PERDIDO nunca por tu cuenta: esa la decide una persona.",
+      "- Si movés y además el cliente espera respuesta, usá `move_stage` CON `reply`: no elijas entre contestarle o moverlo.",
       ...agendaRules,
       ...consultaRules,
       "- JSON puro, sin markdown ni texto adicional.",

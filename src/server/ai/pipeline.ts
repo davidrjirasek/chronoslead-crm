@@ -19,6 +19,7 @@ import {
 import { HANDOFF_BACKUP_ACK, matchesHandoffIntent } from "@/server/ai/handoff";
 import {
   bloqueDeAnuncio,
+  bloqueDeEtapa,
   buildAgentSystemPrompt,
   TURN_FORMAT_REMINDER,
 } from "@/server/ai/prompts";
@@ -307,10 +308,42 @@ export async function runAgentTurn(
     .where(eq(schema.kbEntry.organizationId, organizationId))
     .orderBy(asc(schema.kbEntry.createdAt));
   const stages = await db
-    .select({ id: schema.pipelineStage.id, name: schema.pipelineStage.name })
+    .select({
+      id: schema.pipelineStage.id,
+      name: schema.pipelineStage.name,
+      /**
+       * 159 — El TIPO, no solo el nombre.
+       *
+       * Las etapas son de cada cliente y se renombran: «Cliente» puede
+       * llamarse «Matriculado» o «Vendido», y «Perdido» puede ser «Perdido o
+       * remarketing». Mandándole al modelo solo los nombres, una regla
+       * genérica tendría que adivinar cuál es la de ganado. El tipo lo dice
+       * sin ambigüedad y vale para los nueve clientes.
+       */
+      kind: schema.pipelineStage.kind,
+    })
     .from(schema.pipelineStage)
     .where(eq(schema.pipelineStage.organizationId, organizationId))
     .orderBy(asc(schema.pipelineStage.position));
+
+  /**
+   * 159 — En qué etapa está este lead, para decírselo al modelo. Sin esto, las
+   * reglas que dependen de dónde está no se pueden evaluar: el escenario del
+   * segundo intercambio fallaba 6 de 6 por eso, no por desobediencia.
+   */
+  const leadActual = await db
+    .select({ stageId: schema.lead.stageId })
+    .from(schema.lead)
+    .where(
+      scoped(
+        schema.lead.organizationId,
+        organizationId,
+        eq(schema.lead.contactId, conversation.contactId)
+      )
+    )
+    .limit(1);
+  const etapaActual =
+    stages.find((s) => s.id === leadActual[0]?.stageId)?.name ?? null;
 
   const agenda = agendaEnabled();
 
@@ -407,6 +440,9 @@ export async function runAgentTurn(
       : []),
     ...(mapaDeHuecos
       ? [{ role: "system" as const, content: mapaDeHuecos }]
+      : []),
+    ...(etapaActual
+      ? [{ role: "system" as const, content: bloqueDeEtapa(etapaActual) }]
       : []),
     // 029 — Lo último que lee el modelo: contestar con el JSON de la acción.
     { role: "system", content: TURN_FORMAT_REMINDER },
@@ -559,7 +595,12 @@ export async function runAgentTurn(
     if (!stage) {
       action = degradeAction(action);
     } else {
-      await moveLeadToStage(organizationId, conversation.contactId, stage.id);
+      await moveLeadToStage(
+        organizationId,
+        conversation.contactId,
+        stage.id,
+        stages
+      );
       publish(organizationId, {
         type: "conversation.updated",
         data: { conversation: { id: conversationId } },
@@ -736,14 +777,38 @@ export async function applyHandoff(
   });
 }
 
+/**
+ * 159 — ¿La etapa destino está ANTES que donde ya está el lead?
+ *
+ * Pura a propósito: es la única regla que protege de esconder un lead, y
+ * tiene que poder probarse sin levantar nada.
+ *
+ * Se deja pasar cuando falta información —el lead no tiene etapa, o alguna de
+ * las dos no está en la lista porque la borraron— porque ahí no hay con qué
+ * comparar, y quedarse quieto es peor que avanzar.
+ */
+export function esRetroceso(
+  desdeId: string | null,
+  haciaId: string,
+  stages: { id: string }[]
+): boolean {
+  if (!desdeId || desdeId === haciaId) return false;
+  const desde = stages.findIndex((s) => s.id === desdeId);
+  const hacia = stages.findIndex((s) => s.id === haciaId);
+  if (desde === -1 || hacia === -1) return false;
+  return hacia < desde;
+}
+
 async function moveLeadToStage(
   organizationId: string,
   contactId: string,
-  stageId: string
+  stageId: string,
+  /** 159 — Las etapas en el orden del tablero, para no dejarlo retroceder. */
+  stages: { id: string }[]
 ): Promise<void> {
   const db = getDb();
   const rows = await db
-    .select({ id: schema.lead.id })
+    .select({ id: schema.lead.id, stageId: schema.lead.stageId })
     .from(schema.lead)
     .where(
       scoped(
@@ -755,6 +820,25 @@ async function moveLeadToStage(
     .limit(1);
   const leadId = rows[0]?.id;
   if (!leadId) return;
+
+  /**
+   * 159 — El lead solo AVANZA.
+   *
+   * La regla está en el prompt, pero un prompt es un pedido: basta un turno
+   * raro para que el modelo mande a «conversación» a alguien que ya estaba en
+   * «interesado». Eso lo esconde del vendedor, y es un daño que no se nota
+   * hasta que se perdió la venta — por eso se cierra acá y no solo allá.
+   *
+   * Si la etapa actual no está en la lista (la borraron mientras tanto), no
+   * hay con qué comparar y se deja pasar: el movimiento del agente es mejor
+   * que quedarse quieto.
+   */
+  if (esRetroceso(rows[0]?.stageId ?? null, stageId, stages)) {
+    console.warn(
+      `[agente] no se retrocede el lead ${leadId}: ya está más adelante`
+    );
+    return;
+  }
 
   // Por la puerta única: el agente mueve tarjetas igual que el dueño, y su
   // movimiento tiene que quedar en la bitácora o el embudo mentirá sobre

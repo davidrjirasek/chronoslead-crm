@@ -3385,6 +3385,17 @@ recreadas por SQL con hash de Better Auth tras perderse su contraseña (se
 muestra una sola vez). Lección: tras cada alta, `get_page_text`, no `find`.
 Detalle y pendientes en el traspaso.
 
+**3-dic, tarde (164).** El dueño no quiso mandar contraseñas por correo:
+quería el enlace de un solo uso del multicliente. El flujo existía entero;
+solo lo cerraban dos `if (!isCloud())` y `urlDeEnlace` sin BASE_DOMAIN armaba
+`https:///activar/…`. Se quitaron los candados y el host sale de
+APP_BASE_URL. Desplegado en Blulory (commit `92d7b99`), diez enlaces
+generados con `acceso.mjs` desde la terminal de Coolify y diez borradores en
+Gmail para que los envíe él. Verificado: la página del enlace ofrece «elegir
+la contraseña de <correo>» sin consumirlo. Lección operativa: `acceso.mjs`
+escribe siempre `acceso-<slug>.txt`, así que con varios usuarios de la misma
+organización hay que leer el archivo entre corrida y corrida.
+
 **3-dic, WhatsApp conectado desde Ajustes.** David pegó la llave de Zernio de
 la agencia (…7a6c) en Ajustes → WhatsApp → «Conectar por Zernio»; el CRM
 resolvió la cuenta +595 991 810830 («blulory.py») y **reescribió el webhook
