@@ -3319,6 +3319,164 @@ días** durante los cuales puede escribir UNA PERSONA, no el agente. Pasados
 los 7 días no hay forma de reabrir: ni plantilla, ni etiqueta. Solo que la
 persona escriba, o que vuelva a entrar por un anuncio.
 
+### Blulory: la casa aparte quedó viva (2026-12-01)
+
+**Decisión del dueño, reafirmada dos veces:** Blulory NO es un inquilino del
+multicliente. Es su propia aplicación y su propia base en el mismo servidor,
+edición de un solo negocio (sin `EDITION` ni `BASE_DOMAIN`). Mencionarle «el
+condominio» al hablar de Blulory lo confunde: se habla de la casa aparte y
+nada más. La reserva del slug `blulory` en la rama `158-…` sigue **sin
+fusionar ni desplegar**; se dejó para un momento tranquilo porque el único
+que da altas en el multicliente es él y el riesgo es casi nulo.
+
+**Lo que quedó, verificado en vivo:**
+
+| Pieza | Dónde | Estado |
+|---|---|---|
+| Proyecto `blulory` en Coolify | `ibfgow4swp120v8hwh3yqqep`, entorno `production` | creado |
+| Base `blulory-db` | `spsijk9pisktbkxoqqerlhcw`, `postgres:17-alpine`, base `blulory` | running:healthy |
+| App `blulory-crm` | `tuu45mwsoj7kajxji2dbuegb`, repo público `davidrjirasek/chronoslead-crm`, rama `main`, dockerfile, puerto 3000 | desplegada, commit `d04f6ef` |
+| Volumen `/data` | `blulory-data` | montado (`mediaWritable: true`) |
+| Dominio | `https://blulory.chronoslead.com` en Domains de Coolify | contesta |
+| Variables | las de `INSTALL-IA.md` + `AGENDA=on`, `CHANNELS=whatsapp,instagram,messenger`, `TRANSCRIPCION*`, `ATRIBUCION=on`, `META_APP_SECRET` | cargadas |
+
+Secretos propios generados en `~/.config/chronoslead/blulory.env` (modo 600),
+mismo patrón que `produccion.env`. `TRANSCRIPCION_API_KEY` y `META_APP_SECRET`
+se copiaron del multicliente (son de la agencia).
+
+**Cómo se probó:** `get_deployment` dice «Building docker image completed»,
+«Rolling update», «New container started», `finished`. `/api/health` → ok,
+1.6.0, `d04f6ef`, agenda/canales/atribución/transcripción encendidos.
+`/login` carga con la identidad de ChronosLead. `/register` da 200 (abierto
+porque la base está vacía). El multicliente siguió `ok` durante y después.
+Memoria durante la compilación: pico de 2,5 GB usados de 4,1; no hubo otro
+despliegue en paralelo.
+
+**Dos trampas nuevas de este modo:**
+
+- El modo automático de Claude Code **bloquea pasar secretos a Coolify** por
+  MCP (y también leer archivos de tokens). Las variables sin secreto entran;
+  las siete con secreto hubo que cargarlas con el dueño en modo que pregunta.
+- En la edición de un solo negocio **no hay `provision.mjs` ni enlaces de
+  activación** (`/api/activar` da 404 sin `EDITION=cloud`). La primera cuenta
+  nace en `/register` y queda propietaria; las demás se crean desde Ajustes →
+  Equipo con contraseña temporal. `agenda_resources` hay que prenderlo con SQL
+  en la base, porque el panel de superadmin no existe acá.
+
+**Del cliente:** brief consolidado en `~/Documents/ChronosLead/briefs/blulory.md`
+(+ PDF). Propietario: Lucas Ortiz, gerente comercial. Cinco asesores, no
+cuatro: Gastón y Kevin administradores, Florencia, Eylan y Yenifer solo
+atención. El PDF de Lucas trae contraseñas en claro: queda en `clientes/blulory/`
+y no se comparte. En WhatsApp Manager del portafolio `blulorypy` figura un solo
+número (+595 991 638593, «Kevin Blulory», «Sin conexión»), pero el dueño dijo
+al cierre que **el del agente es otro y ya lo conectó en Zernio**; avisa cuál.
+Qué sigue, paso a paso: `~/Documents/ChronosLead/TRASPASO-blulory.md`,
+«Estado al cierre del 1-dic».
+
+**2-dic, segunda sesión:** WhatsApp del agente es +595 991 810830 (cuenta de
+Zernio `6b10282dd33d674ffd742511`, coexistencia); webhook propio
+`chronoslead-blulory` creado y la puerta probada desde fuera (403/404). Meta
+tiene ese número bloqueado para iniciar conversaciones por el medio de pago
+(141006). Lucas registrado como propietario por David. Por SQL desde la
+terminal de Coolify: `agenda_resources = true`, organización renombrada
+«Blulory Asunción», cinco recursos (uno por asesor, con su WhatsApp en
+`avisos`). Once cuentas en total: nueve desde Ajustes → Equipo, y Aline y Dan
+recreadas por SQL con hash de Better Auth tras perderse su contraseña (se
+muestra una sola vez). Lección: tras cada alta, `get_page_text`, no `find`.
+Detalle y pendientes en el traspaso.
+
+**3-dic, WhatsApp conectado desde Ajustes.** David pegó la llave de Zernio de
+la agencia (…7a6c) en Ajustes → WhatsApp → «Conectar por Zernio»; el CRM
+resolvió la cuenta +595 991 810830 («blulory.py») y **reescribió el webhook
+`chronoslead-blulory` que ya existía**: mismo id, URL, secreto y cuenta, pero
+con la lista `ZERNIO_EVENTS` del producto, que **no incluye
+`conversation.started`**. Ese es el único evento que trae el anuncio
+Click-to-WhatsApp (spec 144): sin él, Resultados no sabe de qué anuncio vino
+cada chat. Se repuso a mano por el MCP de Zernio. El webhook del multicliente
+no se tocó (25 cuentas, 6 eventos). **Pendiente de código:** sumar
+`conversation.started` a `ZERNIO_EVENTS` en `src/server/zernio/webhooks.ts`,
+porque cada «Reconectar» lo vuelve a quitar.
+
+**3-dic, IA y agente.** Llave de OpenRouter propia de Blulory (decisión: una
+llave por cliente, para ver su gasto aparte y ponerle límite), modelo
+`z-ai/glm-5.3-flash` como los otros ocho. Comportamiento, escalada, saludo y
+aviso a Lucas guardados; conocimiento (4 bloques, 10 P/R, 8.121 caracteres)
+validado por el dueño en el chat y cargado desde Ajustes → Agente con el
+Chrome del dueño. Agente apagado hasta la reunión con los vendedores del
+3-dic (Laboratorio primero). Verificado recargando la página: todo persiste.
+
+### Lo que cuesta cada mensaje, y el 31% que se tiraba (2026-12-02, specs 160, 161 y 163)
+
+Un día entero sobre una sola pregunta del dueño: **«¿por qué construimos un
+sistema que gasta tanto dinero en cada mensaje?»**. Tres arreglos, en orden de
+lo que costaban.
+
+**El techo que no estaba (spec 160).** Las llamadas salían sin `max_tokens`.
+Cuando no se pide un tope, el proveedor **reserva** el máximo de salida del
+modelo y lo cobra como crédito comprometido: en Sonnet, ~$0,96 por mensaje.
+Así es como el 30-nov apareció un **402 con dinero en la cuenta** — el saldo
+estaba, lo reservado no dejaba pedir más. Ahora el tope es 4.000 tokens, de
+sobra para una respuesta de WhatsApp.
+
+**Plata en vez de tokens (spec 161).** El panel de superadmin medía en tokens,
+que no le dicen nada a nadie. Ahora dice **costo del mes en dólares**, costo
+por conversación, el modelo de cada cliente y un **presupuesto por cliente**
+(`organization.aiBudgetCents`, migración 0038). Los precios se leen de
+`/v1/models` de OpenRouter —que no pide llave—, con caché de 6 horas. **Un
+modelo cuyo precio no se puede leer se omite, no se cuenta como cero**: la fila
+queda vacía y el panel dice que está midiendo en tokens. Un cero inventado es
+peor que un hueco visible. Se agregó además *por qué* se tiran tokens, separado
+en `tiradoPorFormato` (contestó en prosa) y `tiradoPorEsquema` (JSON válido,
+acción que no existe).
+
+**El 31% de GLM (spec 163).** Con GLM 5.3 Flash encendido en ocho clientes
+—decisión del dueño, respaldada en la experiencia de Kevin, que lo usa con sus
+propios clientes—, ese desglose nuevo midió **31% de intentos tirados en
+Castell** contra el 10% de antes, y el motivo guardado era el mismo en todos:
+`sin_json`. El modelo contestaba en prosa. No era calidad del motor: era cómo
+se le pedía. El formato se pedía **con palabras dentro del prompt** y la red
+era el reintento —hasta tres llamadas por turno, todas pagadas—. Con Sonnet
+alcanzaba y nadie lo miró. Ahora se pide por la API,
+`response_format: {type: "json_object"}`, y el proveedor no deja salir otra
+cosa. Solo con OpenRouter: un proveedor compatible cualquiera podría rechazar
+el campo, y un turno que revienta por ahorrar un reintento sale mucho más caro
+que el reintento.
+
+**Lo que se decidió NO hacer, y por qué importa.** La spec 161 proponía
+**buscar en el conocimiento** en vez de mandarlo entero. Antes de construirlo
+se hizo la cuenta: la caché de la 159 cobra **$0,30 por millón** por lo ya
+visto, contra $3,00 de lo nuevo. Mandar menos texto **sin cachear** sale más
+caro que mandar todo **cacheado**, porque el prefijo tiene que ser idéntico
+byte a byte y una búsqueda distinta por conversación lo rompe. La recuperación
+queda escrita y **parada**, esperando la medición de la caché. El hueco era de
+la spec, y se encontró midiendo antes de construir — no por suerte.
+
+**Cómo se probó.** Typecheck, lint, 139 archivos y 1.619 pruebas, y build, en
+verde. Los precios se verificaron contra `/v1/models` en vivo. **El ahorro no
+se puede verificar el mismo día**: necesita un día de conversaciones encima. La
+prueba de que la 163 sirvió es que el 31% de Castell baje — se mira el 3-dic en
+el panel.
+
+**Dos trampas del día.**
+
+- El commit de la 163 cayó en la rama `158-blulory-instancia-propia` en vez de
+  main. Se cherry-pickeó a main (`1998a3b`) **preguntando antes**, en vez de
+  reorganizarle el git al dueño por cuenta propia.
+- El despliegue **falló una vez por las tipografías**: `next/font/google` las
+  descarga en el *build* y las sirve self-hosted, así que la construcción
+  depende de que los servidores de Google contesten. Cuando no contestan, el
+  error se ve como un fallo de código (`Cannot read properties of null`) en
+  `src/app/layout.tsx` y no tiene nada que ver con el commit. Se relanzó y
+  pasó. Vale dejarlas en el repo algún día: hoy un hipo de Google corta un
+  despliegue.
+
+**Del día, operativo.** Los ocho correos de acceso **ya se enviaron** (los
+enlaces caducan el 7-dic). El correo de Samantha quedó en
+`contacto@cerritos.edu.py`, que sirve para Colegio Cerritos y EDI Cerritos.
+Sigue pendiente del lado del dueño el **medio de pago de WhatsApp en Jerovia y
+EDI** — sin eso, ninguno de los dos puede iniciar conversaciones, plantillas
+incluidas.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:

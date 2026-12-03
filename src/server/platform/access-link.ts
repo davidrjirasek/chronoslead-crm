@@ -209,6 +209,16 @@ export function urlDeEnlace(
   } catch {
     // Sin APP_BASE_URL utilizable, https y sin puerto: lo correcto en producción.
   }
-  const host = slug && baseDomain ? `${slug}.${baseDomain}` : baseDomain;
+  // 164 — Sin BASE_DOMAIN (edición de un solo negocio) el host es el de
+  // APP_BASE_URL, puerto incluido: un enlace a `https:///activar/…` no abre.
+  let host = slug && baseDomain ? `${slug}.${baseDomain}` : baseDomain;
+  if (!host) {
+    try {
+      host = new URL(appBaseUrl).host;
+      puerto = "";
+    } catch {
+      host = "";
+    }
+  }
   return `${protocolo}://${host}${puerto}/activar/${token}`;
 }

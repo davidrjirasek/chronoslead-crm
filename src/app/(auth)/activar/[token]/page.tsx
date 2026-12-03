@@ -1,5 +1,4 @@
 import { currentTenantOrg } from "@/server/tenant/current";
-import { isCloud } from "@/server/tenant/edition";
 import { validarEnlace } from "@/server/platform/access-link";
 import { ElegirContrasena } from "@/components/activar/elegir-contrasena";
 import { EnlaceNoVale } from "@/components/activar/enlace-no-vale";
@@ -8,6 +7,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * 106 — Donde el cliente elige SU contraseña, la primera vez o tras perderla.
+ *
+ * 164 — Vale en las dos ediciones. En la de un solo negocio `currentTenantOrg()`
+ * devuelve la única organización, y el enlace es la forma formal de entregar
+ * una cuenta sin que la contraseña viaje por correo.
  *
  * Un enlace inventado, uno caducado y uno ya usado dan EXACTAMENTE la misma
  * pantalla: distinguirlos le diría a quien pruebe tokens al azar cuáles
@@ -20,7 +23,6 @@ export default async function ActivarPage({
 }) {
   const { token } = await params;
 
-  if (!isCloud()) return <EnlaceNoVale />;
   const org = await currentTenantOrg();
   if (!org) return <EnlaceNoVale />;
 

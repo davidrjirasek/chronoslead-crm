@@ -8,7 +8,6 @@ import {
   MIN_LONGITUD_CONTRASENA,
 } from "@/server/platform/access-link";
 import { currentTenantOrg } from "@/server/tenant/current";
-import { isCloud } from "@/server/tenant/edition";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -29,8 +28,6 @@ const esquema = z.object({
 const LIMITE = { windowMs: 10 * 60_000, max: 10 };
 
 export async function POST(req: Request) {
-  if (!isCloud()) return new Response(null, { status: 404 });
-
   const ip = clientIp(req.headers);
   if (!checkRateLimit(`activar:${ip}`, LIMITE).allowed) {
     return apiError(429, "rate_limited", "Demasiados intentos; espera unos minutos");
