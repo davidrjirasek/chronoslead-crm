@@ -5,6 +5,8 @@ import {
   getInstagramCredentialsByIgUserId,
 } from "@/server/instagram/credentials";
 import { zernioSentAtSeconds, type ZernioEvent } from "@/server/zernio";
+import { adjuntoDe, resolveType } from "@/server/messenger/ingest";
+import { mediaDeZernio } from "@/server/whatsapp/zernio-ingest";
 
 /**
  * 014 — Adaptadores de entrada del canal de Instagram.
@@ -59,12 +61,17 @@ export async function processZernioEvent(payload: unknown): Promise<void> {
     return;
   }
 
-  const text = evt.message?.text ?? null;
   // Id de Zernio, no el de la plataforma (el payload trae los dos): es el
   // que se mantiene entre reentregas, que es lo que hay que colapsar.
   const zernioMessageId = evt.message?.id;
   if (!zernioMessageId) {
     console.warn(`[ig] evento ${evt.id ?? "?"} sin id de mensaje: descartado`);
+    return;
+  }
+
+  const contenido = contenidoDeInstagram(evt);
+  if (!contenido) {
+    console.warn(`[ig] evento ${evt.id ?? "?"} sin texto ni adjunto: descartado`);
     return;
   }
 
@@ -84,11 +91,36 @@ export async function processZernioEvent(payload: unknown): Promise<void> {
     // Prefijado para que no colisione jamas con un id de WhatsApp en el
     // indice unico de mensajes.
     waMessageId: `ig_${zernioMessageId}`,
-    type: "text",
-    text,
+    type: contenido.type,
+    text: contenido.text,
     timestamp: zernioSentAtSeconds(evt.message?.sentAt),
     threadRef: evt.message?.conversationId ?? null,
+    media: mediaDeZernio(contenido.adjunto),
   });
+}
+
+/**
+ * 165 — Qué llegó por Instagram: texto, o un adjunto con su tipo y su URL.
+ *
+ * Hasta acá TODO entraba como `text`, aunque fuera una foto, un sticker o
+ * una reacción. Visto el 3-dic-2026 en Blulory: la bandeja mostraba la
+ * palabra «text» como vista previa (es `coalesce(texto, tipo)`) y una burbuja
+ * vacía, y el agente recibía un mensaje sin nada. Mismo mapeo que Messenger
+ * y WhatsApp por Zernio, para que una foto sea «📎 Imagen» en los tres.
+ */
+export function contenidoDeInstagram(evt: ZernioEvent): {
+  type: string;
+  text: string | null;
+  adjunto: ReturnType<typeof adjuntoDe>;
+} | null {
+  const text =
+    typeof evt.message?.text === "string" && evt.message.text.length > 0
+      ? evt.message.text
+      : null;
+  const adjunto = evt.message?.attachments?.[0];
+  const type = resolveType(text, adjunto);
+  if (!type) return null;
+  return { type, text, adjunto: adjuntoDe(text, adjunto) };
 }
 
 type MetaIgPayload = {

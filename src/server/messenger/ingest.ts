@@ -183,7 +183,7 @@ export function normalizeZernioEvent(payload: unknown): MessengerInbound[] {
   ];
 }
 
-function resolveType(
+export function resolveType(
   text: string | null,
   attachment: { type?: string; payload?: { sticker_id?: number } } | undefined
 ): string | null {
@@ -200,7 +200,7 @@ function resolveType(
  * Sin esto el mensaje entraba con su tipo y sin archivo: la bandeja decía
  * «imagen» y al hacer clic no había nada.
  */
-function adjuntoDe(
+export function adjuntoDe(
   text: string | null,
   attachment:
     | { type?: string; url?: string; payload?: { url?: string; sticker_id?: number } }
