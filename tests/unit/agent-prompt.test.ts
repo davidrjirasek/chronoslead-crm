@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAgentSystemPrompt, TURN_FORMAT_REMINDER } from "@/server/ai/prompts";
 import { aiMockCompletion } from "@/server/dev/ai-mock";
-import { agentActionSchema } from "@/server/ai/actions";
+import { agentActionSchema, resolveStage } from "@/server/ai/actions";
 import { esRetroceso } from "@/server/ai/pipeline";
 
 /**
@@ -84,14 +84,16 @@ describe("159 — el prompt mueve el pipeline", () => {
     agenda: false,
   });
 
-  it("las etapas llegan con su significado, no solo con su nombre", () => {
-    // Un cliente puede llamar «Matriculado» a la de ganado: sin la marca, una
-    // regla genérica tendría que adivinar cuál es.
-    expect(p).toContain("Matriculado (ganado)");
-    expect(p).toContain("Perdido o remarketing (perdido)");
-    // Las abiertas van sin marca: no hace falta y alarga el prompt.
-    expect(p).toContain("Nuevo |");
-    expect(p).not.toContain("Nuevo (");
+  it("los nombres van LIMPIOS y el tipo en línea aparte", () => {
+    // Medido contra glm-5.3-flash: con «Matriculado (ganado)» pegado, el
+    // modelo devolvía esa etiqueta entera como nombre y el movimiento se
+    // descartaba — 0 de 6 llegaban a ganado. El nombre tiene que verse tal
+    // cual hay que devolverlo.
+    expect(p).not.toContain("Matriculado (ganado)");
+    expect(p).not.toContain("Perdido o remarketing (perdido)");
+    expect(p).toContain("La etapa de GANADO es exactamente: Matriculado");
+    expect(p).toContain("La etapa de PERDIDO es exactamente: Perdido o remarketing");
+    expect(p).toMatch(/nombre EXACTO de la etapa, sin agregarle nada/);
   });
 
   it("segundo intercambio → conversación en curso", () => {
@@ -104,7 +106,10 @@ describe("159 — el prompt mueve el pipeline", () => {
   });
 
   it("a ganado solo con confirmación del cliente", () => {
-    const regla = p.split("\n").find((l) => l.includes("GANADO")) ?? "";
+    // La REGLA, no la línea que dice cuál es la etapa de ganado: desde que
+    // el tipo va en su propia línea, «GANADO» aparece en las dos.
+    const regla =
+      p.split("\n").find((l) => l.startsWith("- A la etapa de GANADO")) ?? "";
     expect(regla).toMatch(/CONFIRMA/);
     expect(regla).toMatch(/preguntale antes/);
   });
@@ -163,5 +168,36 @@ describe("159 — no se retrocede un lead", () => {
     // quedarse quieto.
     expect(esRetroceso("borrada", "s2", etapas)).toBe(false);
     expect(esRetroceso("s3", "borrada", etapas)).toBe(false);
+  });
+});
+
+/**
+ * 159 — La puerta tolera una coletilla. Descartar un cierre por un paréntesis
+ * es el peor cambio posible por el detalle más chico.
+ */
+describe("159 — resolver el nombre de etapa que devuelve el modelo", () => {
+  const etapas = [
+    { id: "s1", name: "Nuevo" },
+    { id: "s4", name: "Matriculado" },
+  ];
+
+  it("exacto y en minúsculas, como siempre", () => {
+    expect(resolveStage("Matriculado", etapas)?.id).toBe("s4");
+    expect(resolveStage("  matriculado ", etapas)?.id).toBe("s4");
+  });
+
+  it("con la coletilla del tipo pegada, igual resuelve", () => {
+    // Lo que devolvía glm-5.3-flash, 6 de 6.
+    expect(resolveStage("Matriculado (ganado)", etapas)?.id).toBe("s4");
+  });
+
+  it("una etapa que no existe sigue sin resolver", () => {
+    expect(resolveStage("Inventada", etapas)).toBeNull();
+    expect(resolveStage("(ganado)", etapas)).toBeNull();
+  });
+
+  it("no recorta de más: una etapa con paréntesis propio resuelve primero", () => {
+    const conParentesis = [{ id: "s9", name: "Cerrado (final)" }];
+    expect(resolveStage("Cerrado (final)", conParentesis)?.id).toBe("s9");
   });
 });

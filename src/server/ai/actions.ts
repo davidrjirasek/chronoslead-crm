@@ -154,7 +154,26 @@ export function resolveStage(
   const exact = stages.find((s) => s.name === requested.trim());
   if (exact) return exact;
   const lower = requested.trim().toLowerCase();
-  return stages.find((s) => s.name.toLowerCase() === lower) ?? null;
+  const porMinusculas = stages.find((s) => s.name.toLowerCase() === lower);
+  if (porMinusculas) return porMinusculas;
+
+  /**
+   * 159 — Un paréntesis de más no puede costar una venta.
+   *
+   * Medido contra `z-ai/glm-5.3-flash`: devolvía «Matriculado (ganado)»,
+   * copiando la aclaración del tipo que el prompt mostraba junto al nombre.
+   * No resolvía, el movimiento se descartaba y NADIE llegaba a ganado — 0 de
+   * 6. El prompt ya se corrigió para no dar pie a eso, pero la puerta se deja
+   * tolerante: cualquier modelo puede agregar una coletilla, y descartar un
+   * cierre por un paréntesis es el peor cambio posible por el detalle más
+   * chico.
+   *
+   * Se recorta SOLO un paréntesis final. Una etapa que de verdad se llame
+   * «Cerrado (final)» sigue resolviendo antes, por los dos intentos de arriba.
+   */
+  const sinParentesis = lower.replace(/\s*\([^()]*\)\s*$/, "").trim();
+  if (!sinParentesis || sinParentesis === lower) return null;
+  return stages.find((s) => s.name.toLowerCase() === sinParentesis) ?? null;
 }
 
 /** Degrada una acción que no se pudo ejecutar (FR-021 / contrato ai.md). */

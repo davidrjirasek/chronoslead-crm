@@ -112,15 +112,26 @@ export function buildAgentSystemPrompt(input: {
  * reglas se escriben por SIGNIFICADO y no por nombre, porque cada cliente
  * renombra las suyas.
  */
-  const stageNames = input.stages
-    .map((s) =>
-      s.kind === "won"
-        ? `${s.name} (ganado)`
-        : s.kind === "lost"
-          ? `${s.name} (perdido)`
-          : s.name
-    )
-    .join(" | ");
+  const stageNames = input.stages.map((s) => s.name).join(" | ");
+  /**
+   * 159 — Cuál es la de ganado y cuál la de perdido, en LÍNEAS APARTE.
+   *
+   * Primero se marcaban pegadas al nombre —«Matriculado (ganado)»— y medido
+   * contra `z-ai/glm-5.3-flash` el modelo devolvía esa etiqueta entera como
+   * nombre de etapa: 0 de 6. El nombre no resolvía y el movimiento se
+   * descartaba, así que NADIE habría llegado nunca a ganado. Sonnet no caía;
+   * un modelo más chico sí, y son los que corren en la mayoría de las cuentas.
+   *
+   * La lista vuelve a ser de nombres limpios, que es lo que hay que devolver.
+   */
+  const stageKinds = [
+    input.stages.find((s) => s.kind === "won"),
+    input.stages.find((s) => s.kind === "lost"),
+  ];
+  const lineasDeTipo = [
+    stageKinds[0] ? `La etapa de GANADO es exactamente: ${stageKinds[0].name}` : null,
+    stageKinds[1] ? `La etapa de PERDIDO es exactamente: ${stageKinds[1].name}` : null,
+  ].filter(Boolean) as string[];
   const agendaLines = input.agenda
     ? [
         hayRecursos
@@ -182,7 +193,12 @@ export function buildAgentSystemPrompt(input: {
       : null,
     profile.greeting ? `Saludo sugerido para conversaciones nuevas: ${profile.greeting}` : null,
     `CONOCIMIENTO DEL NEGOCIO (tu única fuente de verdad; si algo no está aquí, NO lo inventes — di que lo confirmarás con el equipo o escala):\n${renderKb(input.kb)}`,
-    `Etapas del pipeline disponibles: ${stageNames}`,
+    [
+      `Etapas del pipeline disponibles, en orden: ${stageNames}`,
+      // El nombre va SOLO, tal cual hay que devolverlo en `stage`.
+      "Al mover, devolvé el nombre EXACTO de la etapa, sin agregarle nada.",
+      ...lineasDeTipo,
+    ].join("\n"),
     [
       "En cada turno respondes ÚNICAMENTE un objeto JSON con UNA acción:",
       // 029 — Sin condición, el modelo callaba ante «Hola prueba 1» (8 de 8).
