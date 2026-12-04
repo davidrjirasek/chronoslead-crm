@@ -81,8 +81,18 @@ type Esperado = string | null;
 const escenarios: [string, Msg[], Esperado, string][] = [
   ["solo un «Hola»", [u("Hola")], null, "Nuevo"],
   [
-    "segundo intercambio con sentido",
+    // Decisión del dueño (4-dic): nombrar un producto concreto YA es interés.
+    // El colegio vende cuatro cosas distintas —admisiones, colonia, robótica,
+    // patinaje—: quien nombra una ya dijo a qué vino.
+    "nombra un producto concreto",
     [u("Hola"), a(saludo), u("Quería saber sobre la colonia de vacaciones")],
+    "Con interés",
+    "Nuevo",
+  ],
+  [
+    // El segundo intercambio SIN producto: eso sí es solo conversar.
+    "segundo intercambio sin producto",
+    [u("Hola"), a(saludo), u("Buenas, vi su publicación en Instagram")],
     "Charlando",
     "Nuevo",
   ],

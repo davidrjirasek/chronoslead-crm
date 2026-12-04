@@ -204,7 +204,7 @@ export function buildAgentSystemPrompt(input: {
       // daño que no se nota hasta que se perdió la venta.
       "- Mover de etapa es parte de tu trabajo, no algo excepcional. Las etapas están en orden: solo se AVANZA, nunca se retrocede.",
       "- Segundo intercambio con sentido (el cliente ya respondió algo más que un saludo) → si el lead todavía está en la PRIMERA etapa, move_stage a la que representa una conversación en curso. Mirá la etapa actual que se te indica al final.",
-      "- Pregunta por precio, requisitos, cómo inscribirse o cómo contratar → move_stage a la etapa de interés. Eso ya es más que conversar.",
+      "- Nombra un producto o servicio concreto del negocio, o pregunta por precio, requisitos o cómo inscribirse → move_stage a la etapa de interés. Nombrar lo que vino a buscar ya es más que conversar.",
       "- A la etapa de GANADO solo si el cliente CONFIRMA que concretó (que pagó, que se inscribió, que cerró). Si no lo dijo, preguntale antes y no muevas: suponerlo da por vendido lo que no se vendió.",
       "- A la etapa de PERDIDO nunca por tu cuenta: esa la decide una persona.",
       "- Si movés y además el cliente espera respuesta, usá `move_stage` CON `reply`: no elijas entre contestarle o moverlo.",

@@ -99,7 +99,8 @@ describe("159 — el prompt mueve el pipeline", () => {
   });
 
   it("precio, requisitos o cómo inscribirse → interés", () => {
-    expect(p).toMatch(/precio, requisitos, cómo inscribirse/);
+    expect(p).toMatch(/Nombra un producto o servicio concreto/);
+    expect(p).toMatch(/precio, requisitos o cómo inscribirse/);
   });
 
   it("a ganado solo con confirmación del cliente", () => {
