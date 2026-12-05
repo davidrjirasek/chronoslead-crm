@@ -3499,6 +3499,61 @@ Sigue pendiente del lado del dueño el **medio de pago de WhatsApp en Jerovia y
 EDI** — sin eso, ninguno de los dos puede iniciar conversaciones, plantillas
 incluidas.
 
+### El medio de pago, y dónde está realmente atado el número de ZA Group (2026-12-05)
+
+**Los dos medios de pago que faltaban, puestos.** Jerovia y EDI Cerritos ya no
+pueden quedarse sin iniciar conversaciones por falta de tarjeta. En EDI se
+verificó en vivo: MASTERCARD ••5065, divisa pasada de vacía a **USD**, negocio
+Verificado, cuenta Aprobada, y en Zernio el número quedó `healthy` sin ninguna
+advertencia. Antes era el que decía «no puede iniciar conversaciones».
+
+De 29 cuentas conectadas: **28 sanas, 1 con aviso, 0 con error**. El aviso que
+queda es de **Blulory** (+595 991 810830), el mismo problema de tarjeta. Ese
+número, además, resuelve una duda abierta desde el 1-dic: el agente de Blulory
+NO es el +595 991 638593 que figuraba en WhatsApp Manager.
+
+**Dos trampas de la pantalla de Meta, que cuestan media hora cada vez.**
+
+- En **Cuentas de WhatsApp** el número de EDI salía como «unknown» y «aún no
+  agregó ningún número». No falta nada: ese número vive en la **app WhatsApp
+  Business del teléfono del cliente** (coexistencia por Zernio), y esa pantalla
+  espera un número cargado en la nube. No tiene nada que mostrar.
+- El medio de pago **no se carga ahí**. Va en **Cuentas de mensajes** →
+  el cliente → «Configuración de pago». Y es **por cuenta**, no por portafolio:
+  que EDI viva dentro del portafolio de Creativo no le presta la tarjeta de
+  Creativo.
+
+**ZA Group: el número no está donde creíamos.** El +595 972 213 569 sigue
+rechazado con el error de Meta **#3441091** —«billed through another partner»—.
+Se revisaron los dos lados, sin tocar nada:
+
+| Dónde | Qué hay |
+|---|---|
+| Meta, portafolio ZA Group - Business → Socios | Solo Creativo 4D Group y Zernio. **LeadConnector no figura** |
+| Meta, mismo portafolio → Cuentas de WhatsApp | Solo +595 972 213571 (Za climatización, Conectado). El 213 569 **no está** |
+| Meta → Solicitudes | Ninguna |
+| GoHighLevel, agencia ZA GROUP | Una sola subcuenta: **AOSTA SA** |
+| AOSTA SA → WhatsApp | **Sin conectar**: muestra la pantalla inicial de registro |
+| AOSTA SA → Sistema telefónico | **Sin configurar**, cero números |
+
+O sea: **del lado de la subcuenta ya está suelto**, y lo que quedó colgado es
+la facturación. La WABA de ese número sigue en la línea de crédito de
+LeadConnector dentro de Meta, sin nadie de este lado que pueda soltarla. Por
+eso no aparece como socio: no es un permiso sobre un activo nuestro, la cuenta
+es de ellos.
+
+**Y desde ese panel no se puede escribir a HighLevel.** Es marca blanca —dice
+ZA GROUP en todos lados—, el ingreso es de usuario de subcuenta, y el menú del
+usuario tiene una sola opción: cerrar sesión. Cuando la pantalla dice
+«póngase en contacto con nuestro equipo de asistencia», ese equipo es el de la
+agencia, no el de HighLevel. El panel de agencia es de Dan.
+
+**Queda, entonces, un solo camino:** que Dan abra el ticket con HighLevel desde
+su panel de agencia pidiendo que liberen la WABA de ese número de la
+facturación de LeadConnector. Mensaje redactado y entregado al dueño el 5-dic.
+No depende de nosotros y puede tardar; mientras tanto ZA Group sigue sin
+WhatsApp, que es como está desde hace semanas.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
