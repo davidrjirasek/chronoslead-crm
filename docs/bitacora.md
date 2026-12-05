@@ -3650,3 +3650,24 @@ WhatsApp, que es como está desde hace semanas.
   superadmin que lo dispare desde dentro. El dato no se vence: Zernio lo guarda
 - **Guardar campaña y conjunto** del `adAttribution` de Zernio, y evaluar la
   atribución de Instagram por el mismo evento (ver la entrada del 27-nov)
+- **El medio de pago de Blulory** (+595 991 810830). Es el único aviso que
+  queda de las 29 cuentas conectadas: sin tarjeta no puede escribir primero
+  —ni plantillas, ni reenganche—; contestar sí puede. Se carga en el
+  portafolio `blulorypy`, no en el de Creativo
+- **El ticket de ZA Group con HighLevel**, que tiene que abrir Dan desde su
+  panel de agencia. Es lo único que puede liberar el +595 972 213 569; no
+  depende de nosotros (ver la entrada del 5-dic)
+- **Mirar si el 31% de Castell bajó.** Es la única prueba de que la spec 163
+  sirvió: el desglose del panel tiene que mostrar `tiradoPorFormato` cerca de
+  cero. Se iba a mirar el 3-dic y **no se miró**; al 5-dic sigue sin respuesta
+- **Las tipografías dependen de Google en el build.** `src/app/layout.tsx`
+  importa de `next/font/google`, que las descarga al construir; un hipo de sus
+  servidores tumba el despliegue con un error que parece de código. Ya pasó
+  una vez, el 2-dic. Dejarlas en el repo
+- **El mes del panel se calcula en UTC**: `date_trunc('month', now())` en
+  `src/server/platform/padron.ts`, y el contenedor corre en UTC, así que el mes
+  del dueño termina a las 21:00 de Paraguay. Usar la zona del negocio, como ya
+  hace `src/server/analytics/period.ts`
+- **Editar nombre y correo de un usuario** desde el panel de superadmin. Hoy
+  no existe la acción en `src/app/admin/actions.ts`: dos veces hubo que borrar
+  y recrear la persona para cambiarle el correo
