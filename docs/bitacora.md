@@ -3396,6 +3396,17 @@ la contraseña de <correo>» sin consumirlo. Lección operativa: `acceso.mjs`
 escribe siempre `acceso-<slug>.txt`, así que con varios usuarios de la misma
 organización hay que leer el archivo entre corrida y corrida.
 
+**4-dic (165).** En la prueba con los vendedores, varios chats de Instagram
+mostraban «text» como vista previa y una burbuja vacía: fotos y stickers que
+la entrada de Instagram por Zernio guardaba como `type: "text"` sin texto. Se
+le aplicó el mismo mapeo de adjuntos que ya tenían Messenger y WhatsApp.
+Desplegado en Blulory (`73552ff`), verificado con cuatro lecturas seguidas
+del health en el commit nuevo. Las 8 plantillas de WhatsApp quedaron
+aprobadas por Meta ese mismo día y el CRM las ve «Lista para usar»; Blu está
+encendido y ya agendó su primera visita real (Instagram, viernes 10:20). El
+aviso de cita por WhatsApp queda **pendiente de verificación humana** con el
+primer agendamiento posterior a la aprobación.
+
 **3-dic, WhatsApp conectado desde Ajustes.** David pegó la llave de Zernio de
 la agencia (…7a6c) en Ajustes → WhatsApp → «Conectar por Zernio»; el CRM
 resolvió la cuenta +595 991 810830 («blulory.py») y **reescribió el webhook
