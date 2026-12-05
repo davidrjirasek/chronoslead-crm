@@ -3499,6 +3499,61 @@ Sigue pendiente del lado del dueño el **medio de pago de WhatsApp en Jerovia y
 EDI** — sin eso, ninguno de los dos puede iniciar conversaciones, plantillas
 incluidas.
 
+### El medio de pago, y dónde está realmente atado el número de ZA Group (2026-12-05)
+
+**Los dos medios de pago que faltaban, puestos.** Jerovia y EDI Cerritos ya no
+pueden quedarse sin iniciar conversaciones por falta de tarjeta. En EDI se
+verificó en vivo: MASTERCARD ••5065, divisa pasada de vacía a **USD**, negocio
+Verificado, cuenta Aprobada, y en Zernio el número quedó `healthy` sin ninguna
+advertencia. Antes era el que decía «no puede iniciar conversaciones».
+
+De 29 cuentas conectadas: **28 sanas, 1 con aviso, 0 con error**. El aviso que
+queda es de **Blulory** (+595 991 810830), el mismo problema de tarjeta. Ese
+número, además, resuelve una duda abierta desde el 1-dic: el agente de Blulory
+NO es el +595 991 638593 que figuraba en WhatsApp Manager.
+
+**Dos trampas de la pantalla de Meta, que cuestan media hora cada vez.**
+
+- En **Cuentas de WhatsApp** el número de EDI salía como «unknown» y «aún no
+  agregó ningún número». No falta nada: ese número vive en la **app WhatsApp
+  Business del teléfono del cliente** (coexistencia por Zernio), y esa pantalla
+  espera un número cargado en la nube. No tiene nada que mostrar.
+- El medio de pago **no se carga ahí**. Va en **Cuentas de mensajes** →
+  el cliente → «Configuración de pago». Y es **por cuenta**, no por portafolio:
+  que EDI viva dentro del portafolio de Creativo no le presta la tarjeta de
+  Creativo.
+
+**ZA Group: el número no está donde creíamos.** El +595 972 213 569 sigue
+rechazado con el error de Meta **#3441091** —«billed through another partner»—.
+Se revisaron los dos lados, sin tocar nada:
+
+| Dónde | Qué hay |
+|---|---|
+| Meta, portafolio ZA Group - Business → Socios | Solo Creativo 4D Group y Zernio. **LeadConnector no figura** |
+| Meta, mismo portafolio → Cuentas de WhatsApp | Solo +595 972 213571 (Za climatización, Conectado). El 213 569 **no está** |
+| Meta → Solicitudes | Ninguna |
+| GoHighLevel, agencia ZA GROUP | Una sola subcuenta: **AOSTA SA** |
+| AOSTA SA → WhatsApp | **Sin conectar**: muestra la pantalla inicial de registro |
+| AOSTA SA → Sistema telefónico | **Sin configurar**, cero números |
+
+O sea: **del lado de la subcuenta ya está suelto**, y lo que quedó colgado es
+la facturación. La WABA de ese número sigue en la línea de crédito de
+LeadConnector dentro de Meta, sin nadie de este lado que pueda soltarla. Por
+eso no aparece como socio: no es un permiso sobre un activo nuestro, la cuenta
+es de ellos.
+
+**Y desde ese panel no se puede escribir a HighLevel.** Es marca blanca —dice
+ZA GROUP en todos lados—, el ingreso es de usuario de subcuenta, y el menú del
+usuario tiene una sola opción: cerrar sesión. Cuando la pantalla dice
+«póngase en contacto con nuestro equipo de asistencia», ese equipo es el de la
+agencia, no el de HighLevel. El panel de agencia es de Dan.
+
+**Queda, entonces, un solo camino:** que Dan abra el ticket con HighLevel desde
+su panel de agencia pidiendo que liberen la WABA de ese número de la
+facturación de LeadConnector. Mensaje redactado y entregado al dueño el 5-dic.
+No depende de nosotros y puede tardar; mientras tanto ZA Group sigue sin
+WhatsApp, que es como está desde hace semanas.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -3595,3 +3650,24 @@ incluidas.
   superadmin que lo dispare desde dentro. El dato no se vence: Zernio lo guarda
 - **Guardar campaña y conjunto** del `adAttribution` de Zernio, y evaluar la
   atribución de Instagram por el mismo evento (ver la entrada del 27-nov)
+- **El medio de pago de Blulory** (+595 991 810830). Es el único aviso que
+  queda de las 29 cuentas conectadas: sin tarjeta no puede escribir primero
+  —ni plantillas, ni reenganche—; contestar sí puede. Se carga en el
+  portafolio `blulorypy`, no en el de Creativo
+- **El ticket de ZA Group con HighLevel**, que tiene que abrir Dan desde su
+  panel de agencia. Es lo único que puede liberar el +595 972 213 569; no
+  depende de nosotros (ver la entrada del 5-dic)
+- **Mirar si el 31% de Castell bajó.** Es la única prueba de que la spec 163
+  sirvió: el desglose del panel tiene que mostrar `tiradoPorFormato` cerca de
+  cero. Se iba a mirar el 3-dic y **no se miró**; al 5-dic sigue sin respuesta
+- **Las tipografías dependen de Google en el build.** `src/app/layout.tsx`
+  importa de `next/font/google`, que las descarga al construir; un hipo de sus
+  servidores tumba el despliegue con un error que parece de código. Ya pasó
+  una vez, el 2-dic. Dejarlas en el repo
+- **El mes del panel se calcula en UTC**: `date_trunc('month', now())` en
+  `src/server/platform/padron.ts`, y el contenedor corre en UTC, así que el mes
+  del dueño termina a las 21:00 de Paraguay. Usar la zona del negocio, como ya
+  hace `src/server/analytics/period.ts`
+- **Editar nombre y correo de un usuario** desde el panel de superadmin. Hoy
+  no existe la acción en `src/app/admin/actions.ts`: dos veces hubo que borrar
+  y recrear la persona para cambiarle el correo
