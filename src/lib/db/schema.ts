@@ -592,6 +592,47 @@ export const mediaAsset = pgTable(
 );
 
 /**
+ * 166 — Los archivos que el negocio reparte: su catálogo, su brochure, su menú.
+ *
+ * TABLA APARTE Y NO UNA MARCA SOBRE `mediaAsset`: un `mediaAsset` es algo que
+ * pasó UNA vez en una conversación —la foto que mandó un cliente—, y esto es
+ * algo que el negocio manda MUCHAS. Mezclarlos obligaría a filtrar los
+ * adjuntos ajenos en cada listado, y un olvido ahí publica el adjunto de
+ * alguien. Los bytes sí se reusan: `mediaAssetId` apunta al archivo guardado.
+ */
+export const archivoDelNegocio = pgTable(
+  "archivo_del_negocio",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** El nombre con el que lo pide la gente y con el que el agente lo busca. */
+    nombre: text("nombre").notNull(),
+    mediaAssetId: text("media_asset_id")
+      .notNull()
+      .references(() => mediaAsset.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("archivo_negocio_org_idx").on(t.organizationId, t.createdAt),
+    /**
+     * Dos archivos con el MISMO nombre en una organización vuelven ambiguo el
+     * pedido, y la ambigüedad es justo el caso peligroso: un cliente tiene un
+     * catálogo con precios y otro sin. Se impide al crear, no al enviar.
+     *
+     * En minúsculas porque «Catálogo 2027» y «catálogo 2027» son el mismo
+     * nombre para quien lo pide por chat.
+     */
+    uniqueIndex("archivo_negocio_org_nombre_uq").on(
+      t.organizationId,
+      sql`lower(${t.nombre})`
+    ),
+  ]
+);
+
+/**
  * Credenciales del canal de WhatsApp.
  *
  * 139 — `source` distingue los DOS transportes del MISMO canal, igual que en

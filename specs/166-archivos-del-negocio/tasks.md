@@ -19,7 +19,7 @@ no en la carpeta compartida: hay otra sesión trabajando en `main`.
 
 ## Phase 1: Setup
 
-- [ ] T001 Agregar el prefijo `archivoDelNegocio: "arc"` en `src/lib/db/ids.ts`, con el comentario de por qué es una entidad propia y no un `mediaAsset` marcado
+- [X] T001 Agregar el prefijo `archivoDelNegocio: "arc"` en `src/lib/db/ids.ts`, con el comentario de por qué es una entidad propia y no un `mediaAsset` marcado
 
 ---
 
@@ -27,10 +27,10 @@ no en la carpeta compartida: hay otra sesión trabajando en `main`.
 
 **⚠️ Hasta que esto no esté, ninguna historia puede avanzar.**
 
-- [ ] T002 Declarar la tabla `archivoDelNegocio` en `src/lib/db/schema.ts`: `id`, `organizationId` NOT NULL con FK y borrado en cascada, `nombre`, `mediaAssetId` con FK, `createdAt`, `updatedAt`
-- [ ] T003 Agregar el índice único por `(organizationId, lower(nombre))` en esa misma tabla — dos archivos con el mismo nombre en una organización vuelven ambiguo el pedido, que es el caso peligroso de Jerovia
-- [ ] T004 Generar la migración con `corepack pnpm db:generate` y revisar el SQL a mano: tiene que ser **aditiva**, sin tocar `mediaAsset`
-- [ ] T005 Aplicar la migración en la base local y comprobar que el unique rechaza el duplicado
+- [X] T002 Declarar la tabla `archivoDelNegocio` en `src/lib/db/schema.ts`: `id`, `organizationId` NOT NULL con FK y borrado en cascada, `nombre`, `mediaAssetId` con FK, `createdAt`, `updatedAt`
+- [X] T003 Agregar el índice único por `(organizationId, lower(nombre))` en esa misma tabla — dos archivos con el mismo nombre en una organización vuelven ambiguo el pedido, que es el caso peligroso de Jerovia
+- [X] T004 Generar la migración con `corepack pnpm db:generate` y revisar el SQL a mano: tiene que ser **aditiva**, sin tocar `mediaAsset`
+- [X] T005 Aplicar la migración en la base local y comprobar que el unique rechaza el duplicado
 
 ---
 

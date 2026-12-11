@@ -54,6 +54,15 @@ const prefixes = {
   cuestionario: "cue",
   /** La llave que viaja en la URL. 20 caracteres de 36: no se adivina. */
   cuestionarioLlave: "cuek",
+  /**
+   * 166 — Un archivo que el negocio reparte: su catálogo, su brochure, su menú.
+   *
+   * Entidad propia y no un `mediaAsset` marcado: un `mediaAsset` es algo que
+   * pasó UNA vez en una conversación, y esto es algo que el negocio manda
+   * MUCHAS veces. Mezclarlos obligaría a filtrar los adjuntos de los clientes
+   * en cada listado, y un olvido ahí publica la foto que mandó alguien.
+   */
+  archivoDelNegocio: "arc",
 } as const;
 
 export type IdKind = keyof typeof prefixes;
