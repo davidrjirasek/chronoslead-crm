@@ -59,6 +59,18 @@ bandeja. Resuelve el pedido —más lento— sin que el agente sepa nada todaví
 
 ---
 
+## Fase 3b: lo que apareció PROBANDO (no estaba planificado)
+
+Las dos salieron de usar lo construido, no de pensarlo. La primera la pidió el
+dueño con un caso concreto; la segunda la descubrió un envío de prueba que el
+propio CRM rechazó.
+
+- [X] T014b El selector en la bandeja (`composer.tsx` + `/api/conversations/[id]/messages/archivo`) — «si estoy en mi celular tengo que tener el catálogo en mi celular». Sin esto, cargar el archivo no servía para mandarlo
+- [X] T014c **El puente de Zernio** (`src/server/zernio/adjuntos.ts` + `zernio-send.ts` + `send.ts`) — por un número de Coexistencia el CRM NO enviaba ningún adjunto (139). Sin esto, el módulo entero no le servía a Jerovia, que es quien lo pidió
+- [X] T014d `scripts/verificar-archivos.ts` — 10 comprobaciones contra la base real, incluidas las dos de aislamiento entre organizaciones
+
+---
+
 ## Phase 4: User Story 3 — El archivo equivocado nunca sale (P1)
 
 **Va ANTES que el envío, a propósito.** El candado tiene que existir antes que
