@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Clock3,
   FileText,
+  FolderOpen,
   MapPin,
   Paperclip,
   Send,
@@ -16,8 +17,19 @@ import { CHANNEL_LABEL } from "@/lib/channels";
 import { formatBytes, formatRemaining, formatRemainingLong } from "./helpers";
 import { TemplateSender } from "./template-sender";
 
-/** 008 — Panel secundario del clip: formulario de ubicación o contacto. */
-type AttachPanel = "location" | "contact" | null;
+/**
+ * 008 — Panel secundario del clip: formulario de ubicación o contacto.
+ * 166 — Y «archivos»: los del negocio, ya cargados en Ajustes.
+ */
+type AttachPanel = "location" | "contact" | "archivos" | null;
+
+/** 166 — Un archivo del negocio, tal como lo lista Ajustes. */
+type ArchivoDelNegocio = {
+  id: string;
+  nombre: string;
+  fileName: string | null;
+  fileSize: number | null;
+};
 
 /** Extrae lat,long de "21.019, -101.257" o de un enlace de Google Maps. */
 function parseCoords(raw: string): { latitude: number; longitude: number } | null {
@@ -52,6 +64,10 @@ export function Composer({
   const [placeName, setPlaceName] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  // 166 — Los archivos del negocio se piden la primera vez que se abre el
+  // panel, no al montar la bandeja: la mayoría de las respuestas no adjuntan
+  // nada y no vale la pena una llamada por conversación abierta.
+  const [archivos, setArchivos] = useState<ArchivoDelNegocio[] | null>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -96,6 +112,51 @@ export function Composer({
     if (res.ok) return null;
     const data = (await res.json().catch(() => null)) as { message?: string } | null;
     return data?.message ?? `Error ${res.status}`;
+  }
+
+  /** 166 — Abre el panel y trae la lista la primera vez. */
+  async function abrirArchivos() {
+    if (panel === "archivos") {
+      setPanel(null);
+      return;
+    }
+    setPanel("archivos");
+    if (archivos !== null) return;
+    const res = await fetch("/api/settings/archivos").catch(() => null);
+    setArchivos(res?.ok ? ((await res.json()).archivos ?? []) : []);
+  }
+
+  /**
+   * 166 — Manda un archivo YA cargado, sin subirlo de nuevo.
+   *
+   * El texto que haya escrito el operador viaja como pie: en WhatsApp el
+   * archivo y el texto van en el MISMO mensaje, y separarlos haría llegar dos
+   * notificaciones donde el negocio quiere una.
+   */
+  async function enviarArchivoDelNegocio(a: ArchivoDelNegocio) {
+    if (sending) return;
+    setError(null);
+    setSending(true);
+    const caption = text.trim();
+    const err = await apiSend(
+      `/api/conversations/${conversation.id}/messages/archivo`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archivoId: a.id,
+          ...(caption ? { caption } : {}),
+        }),
+      }
+    );
+    setSending(false);
+    if (err) {
+      setError(err);
+      return;
+    }
+    setText("");
+    setPanel(null);
+    onSent();
   }
 
   async function submit() {
@@ -367,6 +428,55 @@ export function Composer({
         </div>
       )}
 
+      {panel === "archivos" && (
+        <div className="mb-2.5 rounded-md border bg-subtle p-2.5">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-xs font-medium text-text-2">
+              Archivos del negocio
+            </p>
+            <button
+              onClick={() => setPanel(null)}
+              aria-label="Cancelar"
+              className="rounded p-1 text-text-3 hover:bg-secondary"
+            >
+              <X className="h-4 w-4" strokeWidth={1.7} />
+            </button>
+          </div>
+          {archivos === null ? (
+            <p className="text-xs text-text-3">Cargando…</p>
+          ) : archivos.length === 0 ? (
+            <p className="text-xs text-text-3">
+              Todavía no hay archivos cargados. Se suben una vez en Ajustes →
+              Archivos, y después cualquiera del equipo los manda desde acá sin
+              tenerlos en su computadora.
+            </p>
+          ) : (
+            <ul className="space-y-1">
+              {archivos.map((a) => (
+                <li key={a.id}>
+                  <button
+                    onClick={() => void enviarArchivoDelNegocio(a)}
+                    disabled={sending}
+                    className="flex w-full items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left text-sm transition-colors hover:border-border-strong hover:bg-background disabled:opacity-40"
+                  >
+                    <FileText
+                      className="h-4 w-4 shrink-0 text-text-3"
+                      strokeWidth={1.7}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{a.nombre}</span>
+                    {a.fileSize && (
+                      <span className="shrink-0 text-xs text-text-3">
+                        {formatBytes(a.fileSize)}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {panel === "contact" && (
         <div className="mb-2.5 flex flex-wrap items-end gap-2 rounded-md border bg-subtle p-2.5">
           <label className="min-w-0 flex-1 text-xs text-text-2">
@@ -422,9 +532,24 @@ export function Composer({
                 title="Adjuntar imagen, video, audio o documento"
                 className="rounded p-1.5 text-text-3 transition-colors hover:bg-secondary hover:text-foreground"
               >
-                <Paperclip className="h-[18px] w-[18px]" strokeWidth={1.7} />
-              </button>
-            )}
+                  <Paperclip className="h-[18px] w-[18px]" strokeWidth={1.7} />
+                </button>
+              )}
+              {/* 166 — Lo que el negocio ya cargó: se manda sin tenerlo encima,
+                  desde cualquier computadora o teléfono. */}
+              {conversation.composer.media && (
+                <button
+                  onClick={() => void abrirArchivos()}
+                  aria-label="Archivos del negocio"
+                  title="Enviar un archivo del negocio (catálogo, brochure…)"
+                  className={cn(
+                    "rounded p-1.5 text-text-3 transition-colors hover:bg-secondary hover:text-foreground",
+                    panel === "archivos" && "bg-secondary text-brand"
+                  )}
+                >
+                  <FolderOpen className="h-[18px] w-[18px]" strokeWidth={1.7} />
+                </button>
+              )}
             {conversation.composer.structured && (
               <>
                 <button
