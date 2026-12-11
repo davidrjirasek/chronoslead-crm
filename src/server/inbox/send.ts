@@ -13,7 +13,10 @@ import {
   getZernioWhatsappByOrg,
   type ZernioWhatsapp,
 } from "@/server/whatsapp/credentials";
-import { sendZernioWhatsappText } from "@/server/whatsapp/zernio-send";
+import {
+  sendZernioWhatsappMedia,
+  sendZernioWhatsappText,
+} from "@/server/whatsapp/zernio-send";
 import { isWindowOpen, replyWindow } from "@/server/inbox/window";
 import { plainSocialText, whatsappText } from "@/lib/social-text";
 import { IG_PREFIX } from "@/server/inbox/identity";
@@ -519,6 +522,8 @@ export async function sendMediaMessage(input: {
   organizationId: string;
   file: { data: Buffer; mimeType: string; fileName?: string };
   caption?: string;
+  /** 166 — true cuando lo manda el agente, para que el hilo lo atribuya bien. */
+  aiGenerated?: boolean;
 }): Promise<SendResult> {
   // Validación previa (FR-007): tipo y tamaño antes de tocar disco o red.
   const kind = validateOutgoing(input.file.mimeType, input.file.data.byteLength);
@@ -557,15 +562,24 @@ export async function sendMediaMessage(input: {
   const asset = assetRows[0]!;
 
   try {
-    // 139 — Zernio manda adjuntos por URL pública, y los nuestros viven en el
-    // volumen local: hace falta exponerlos antes, y eso es trabajo aparte.
-    // Hasta entonces se dice aquí, con un mensaje que el operador entiende,
-    // en vez de reventar sobre `credentials!` con un TypeError.
+    // 166 — Zernio manda adjuntos por URL pública. Hasta acá el CRM no podía
+    // enviarlos por esos números y lo decía (139); ahora los bytes se suben al
+    // almacenamiento de la propia Zernio y se manda esa URL, sin exponer nada
+    // desde nuestro dominio.
     if (target.whatsappZernio) {
-      throw new SendError(
-        "meta_error",
-        "Este número está conectado por Zernio y todavía no envía adjuntos: escribe el mensaje como texto"
-      );
+      const res = await callZernioWhatsappMedia(target, asset.id, input);
+      const messageId = await persistOutbound({
+        organizationId: input.organizationId,
+        conversationId: input.conversationId,
+        waMessageId: res,
+        type: kind,
+        text: null,
+        status: "sent",
+        origin: input.aiGenerated ? "ai" : "operator",
+        mediaAssetId: assetId,
+        media: asset,
+      });
+      return { messageId };
     }
     const waMediaId = await uploadGraphMedia(credentials!, input.file);
     await db
@@ -864,6 +878,51 @@ async function callMessengerSend(
  * dentro de la conversación de Zernio con el `conversationId` que guardó la
  * ingesta. La ventana ya se comprobó en `prepareSend`.
  */
+/**
+ * 166 — Adjunto por un número de Zernio. Mismo manejo de errores que el texto:
+ * una llave muerta pide reconectar, un 5xx se reporta como caída pasajera.
+ */
+async function callZernioWhatsappMedia(
+  target: SendTarget,
+  assetId: string,
+  input: {
+    file: { data: Buffer; mimeType: string; fileName?: string };
+    caption?: string;
+  }
+): Promise<string> {
+  const creds = target.whatsappZernio!;
+  try {
+    const res = await sendZernioWhatsappMedia({
+      credentials: creds,
+      threadRef: target.conversation.channelThreadRef,
+      file: input.file,
+      caption: input.caption,
+      // El id del asset es la llave natural: un reintento del mismo envío no
+      // puede hacer que al cliente le lleguen dos copias del catálogo.
+      idempotencyKey: assetId,
+    });
+    return res.platformMessageId;
+  } catch (err) {
+    if (err instanceof MetaApiError) {
+      if (err.isAuthError) {
+        await markReconnectRequired(creds.organizationId);
+        throw new SendError(
+          "reconnect_required",
+          "La llave de Zernio expiró o fue revocada: reconecta WhatsApp en Ajustes"
+        );
+      }
+      if (err.status === 0 || err.status >= 500) {
+        throw new SendError(
+          "meta_unavailable",
+          "WhatsApp no está disponible en este momento; intenta de nuevo"
+        );
+      }
+      throw new SendError("meta_error", err.message);
+    }
+    throw err;
+  }
+}
+
 async function callZernioWhatsappSend(
   target: SendTarget,
   text: string

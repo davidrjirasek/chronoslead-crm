@@ -1,5 +1,10 @@
 import type { ZernioWhatsapp } from "@/server/whatsapp/credentials";
 import { sendZernioMessage } from "@/server/zernio";
+import {
+  enviarAdjuntoZernio,
+  subirAdjuntoAZernio,
+} from "@/server/zernio/adjuntos";
+import { MetaApiError } from "@/lib/meta/client";
 
 /**
  * 139 — Frontera de salida de WhatsApp cuando el transporte es Zernio
@@ -26,5 +31,47 @@ export async function sendZernioWhatsappText(input: {
     accountId: input.credentials.accountRef,
     conversationId: input.threadRef,
     text: input.text,
+  });
+}
+
+/**
+ * 166 — Envía un adjunto por un número conectado por Zernio.
+ *
+ * Son DOS pasos y no uno porque Zernio manda adjuntos por URL pública: los
+ * bytes se suben a su propio almacenamiento y se envía esa URL. No se expone
+ * nada desde el dominio del CRM.
+ *
+ * Hasta la 166 este camino no existía y el CRM contestaba «este número todavía
+ * no envía adjuntos», lo que dejaba sin la función justo a los clientes de
+ * Coexistencia — los que siguen usando su número en el teléfono.
+ */
+export async function sendZernioWhatsappMedia(input: {
+  credentials: ZernioWhatsapp;
+  threadRef: string | null;
+  file: { data: Buffer; mimeType: string; fileName?: string };
+  caption?: string;
+  idempotencyKey?: string;
+}): Promise<ZernioWhatsappSendResult> {
+  if (!input.threadRef) {
+    throw new MetaApiError(
+      "La conversación no tiene referencia de hilo en Zernio",
+      { status: 400 }
+    );
+  }
+  const attachmentUrl = await subirAdjuntoAZernio({
+    token: input.credentials.token,
+    data: input.file.data,
+    mimeType: input.file.mimeType,
+    // Zernio usa el nombre para el archivo que ve quien lo recibe: sin uno,
+    // llegaría como «blob» o similar y nadie sabría qué abrió.
+    fileName: input.file.fileName ?? "archivo",
+  });
+  return enviarAdjuntoZernio({
+    token: input.credentials.token,
+    accountId: input.credentials.accountRef,
+    conversationId: input.threadRef,
+    attachmentUrl,
+    caption: input.caption,
+    idempotencyKey: input.idempotencyKey,
   });
 }
