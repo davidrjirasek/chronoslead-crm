@@ -138,6 +138,10 @@ export function settingsSections({
   const negocio: SettingsLink[] = [
     { href: "/settings/branding", label: "Marca" },
     { href: "/settings/templates", label: "Plantillas" },
+    // 166 — Va en "Negocio" y no en "Agente" porque es material del negocio,
+    // al lado de la marca y las plantillas: es donde alguien busca "dónde
+    // subo mi catálogo". Que lo use el agente lo explica la propia pantalla.
+    { href: "/settings/archivos", label: "Archivos" },
     { href: "/settings/team", label: "Equipo" },
   ];
   if (atribucion) negocio.push({ href: "/settings/ads", label: "Anuncios" });

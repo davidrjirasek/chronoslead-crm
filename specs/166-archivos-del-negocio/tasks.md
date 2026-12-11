@@ -45,15 +45,15 @@ borrar uno y que desaparezca. **Sin tocar al agente.**
 **Por qué es el MVP**: con esto el operador ya manda el archivo a mano desde la
 bandeja. Resuelve el pedido —más lento— sin que el agente sepa nada todavía.
 
-- [ ] T006 [P] [US1] Crear `src/server/archivos/catalogo.ts` con `listarArchivos`, `crearArchivo` y `borrarArchivo`, **todas con `scoped()`** sobre la organización
-- [ ] T007 [US1] En `crearArchivo`, guardar los bytes con `saveMediaFile()` y la fila de `mediaAsset`, reusando lo que ya existe en `src/server/whatsapp/media.ts` (depende de T006)
-- [ ] T008 [US1] En `borrarArchivo`, quitar la fila y **también los bytes del disco**: un archivo que se borra del catálogo pero queda en el volumen es una fuga silenciosa (depende de T006)
-- [ ] T009 [US1] Validar al subir con `isForbiddenUploadMime` y el tope de tamaño de WhatsApp, devolviendo un mensaje que diga qué pasó y qué hacer (depende de T007)
-- [ ] T010 [US1] Crear `src/app/api/settings/archivos/route.ts` con `GET` y `POST`, detrás de `withAuth` + `canConfigure`, siguiendo el patrón de `src/app/api/settings/branding/favicon/route.ts`
-- [ ] T011 [US1] Crear `src/app/api/settings/archivos/[id]/route.ts` con `DELETE`, misma puerta
-- [ ] T012 [P] [US1] Crear `src/components/settings/archivos-card.tsx` siguiendo el patrón de `favicon-card.tsx`: subir con nombre, listar, borrar con confirmación
-- [ ] T013 [US1] Montar la tarjeta en la pantalla de Ajustes (depende de T012)
-- [ ] T014 [P] [US1] Pruebas en `tests/unit/archivos-catalogo.test.ts`: el unique rechaza el nombre repetido, borrar quita los bytes, y una consulta nunca devuelve archivos de otra organización
+- [X] T006 [P] [US1] Crear `src/server/archivos/catalogo.ts` con `listarArchivos`, `crearArchivo` y `borrarArchivo`, **todas con `scoped()`** sobre la organización
+- [X] T007 [US1] En `crearArchivo`, guardar los bytes con `saveMediaFile()` y la fila de `mediaAsset`, reusando lo que ya existe en `src/server/whatsapp/media.ts` (depende de T006)
+- [X] T008 [US1] En `borrarArchivo`, quitar la fila y **también los bytes del disco**: un archivo que se borra del catálogo pero queda en el volumen es una fuga silenciosa (depende de T006)
+- [X] T009 [US1] Validar al subir con `isForbiddenUploadMime` y el tope de tamaño de WhatsApp, devolviendo un mensaje que diga qué pasó y qué hacer (depende de T007)
+- [X] T010 [US1] Crear `src/app/api/settings/archivos/route.ts` con `GET` y `POST`, detrás de `withAuth` + `canConfigure`, siguiendo el patrón de `src/app/api/settings/branding/favicon/route.ts`
+- [X] T011 [US1] Crear `src/app/api/settings/archivos/[id]/route.ts` con `DELETE`, misma puerta
+- [X] T012 [P] [US1] Crear `src/components/settings/archivos-card.tsx` siguiendo el patrón de `favicon-card.tsx`: subir con nombre, listar, borrar con confirmación
+- [X] T013 [US1] Montar la tarjeta en la pantalla de Ajustes (depende de T012)
+- [X] T014 [P] [US1] Pruebas en `tests/unit/archivos-catalogo.test.ts`: el unique rechaza el nombre repetido, borrar quita los bytes, y una consulta nunca devuelve archivos de otra organización
 
 **Punto de corte**: terminado esto, se puede desplegar y ya sirve.
 
