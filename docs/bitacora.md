@@ -3554,6 +3554,30 @@ facturación de LeadConnector. Mensaje redactado y entregado al dueño el 5-dic.
 No depende de nosotros y puede tardar; mientras tanto ZA Group sigue sin
 WhatsApp, que es como está desde hace semanas.
 
+### ZA Propiedades arranca como proyecto aparte: ChronosLead Realty (2026-12-14)
+
+El dueño pidió la instancia de ZA Propiedades «como Blulory, en su propio
+contenedor», usando **la versión inmobiliaria de Vocero** (ficha de
+propiedades con fotos). Es la decisión del 11-nov puesta en marcha: **otro
+producto, otro repo**, no una rama de este. Se creó
+`~/Proyectos/chronoslead-realty` con `vocero-verticales-1.3` tal cual
+(primer commit sin cambios) y el traspaso en
+`~/Documents/ChronosLead/TRASPASO-za-propiedades.md`.
+
+Dos hallazgos que condicionan todo, medidos antes de tocar nada:
+
+- **Nea (el agente de la vertical) solo habla con Meta directo**: cero
+  menciones de Zernio en su código. El número de ZA tiene que ser Cloud API
+  sin coexistencia, o se renuncia a Nea. La decisión del 21-nov («número
+  nuevo por Zernio») queda en revisión.
+- **El VPS de 4 GB no aguanta una tercera aplicación compilando.** Hoy a las
+  17 h: 2,8 GB de pico y 97 % de CPU durante el despliegue de Blulory, con
+  1,8 a 2,3 GB en régimen. Realty son 4 contenedores más. Antes de
+  desplegar: VPS a 8 GB o compilar afuera. Decisión del dueño, con costo.
+
+Los dos slugs (`za-propiedades`, `agente-za-propiedades`) se reservan junto
+con `blulory` (rama 158, sin fusionar).
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
