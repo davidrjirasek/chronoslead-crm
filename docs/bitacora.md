@@ -3566,10 +3566,12 @@ producto, otro repo**, no una rama de este. Se creó
 
 Dos hallazgos que condicionan todo, medidos antes de tocar nada:
 
-- **Nea (el agente de la vertical) solo habla con Meta directo**: cero
-  menciones de Zernio en su código. El número de ZA tiene que ser Cloud API
-  sin coexistencia, o se renuncia a Nea. La decisión del 21-nov («número
-  nuevo por Zernio») queda en revisión.
+- **Nea recibe por dos puertas**: el webhook de Meta (Cloud API directa) y el
+  despacho firmado `POST /vocero/dispatch` (spec 021). Lo que falta está del
+  lado del CRM 1.5 de la vertical, que no tiene `BRAIN_DISPATCH_URL`. Con un
+  número Cloud API nuevo funciona tal cual, sin Tech Provider; con Zernio hay
+  que portar el despacho. Corrige lo anotado horas antes («Nea solo habla con
+  Meta»), que era verdad a medias.
 - **El VPS de 4 GB no aguanta una tercera aplicación compilando.** Hoy a las
   17 h: 2,8 GB de pico y 97 % de CPU durante el despliegue de Blulory, con
   1,8 a 2,3 GB en régimen. Realty son 4 contenedores más. Antes de
@@ -3585,9 +3587,9 @@ Con el OK del dueño y pago mensual (KVM 2 de Hostinger: 8 GB, 2 núcleos,
 el anual salía 2.724,75 MX$ y lo descartó). La mejora reinició el servidor:
 **49 segundos sin servicio**, medidos desde fuera cada 15 s (a los 17 s
 nada respondía, a los 33 s el proxy daba 525/503, a los 49 s las dos casas
-otra vez en 200). Coolify ya ve 8,3 GB de memoria total. El disco sigue
-mostrando 50 GB: **pendiente de verificar** si Hostinger lo amplió solo o
-hay que crecer la partición. Con esto cae la traba de memoria para
+otra vez en 200). Coolify ya ve 8,3 GB de memoria total. El disco creció solo: `df` da 96 GB con 79 libres, `free` 7 GB, `nproc` 2
+(verificado por la terminal del servidor en Coolify). Coolify todavía
+mostraba 50 GB porque su métrica se refresca más lento. Con esto cae la traba de memoria para
 ChronosLead Realty; sigue en pie la del agente Nea sin Zernio.
 
 ### Pendiente
