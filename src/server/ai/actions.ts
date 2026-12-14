@@ -111,10 +111,32 @@ const consultaActions = [
   }),
 ] as const;
 
+/**
+ * 166 — Enviar un archivo que el negocio cargó en Ajustes.
+ *
+ * Solo se registra donde la organización tiene archivos. Donde no hay, el
+ * modelo ni siquiera sabe que la acción existe, y por eso no puede prometer
+ * un envío que nadie podría cumplir.
+ *
+ * `nombre` es el nombre EXACTO de uno de los archivos que se le listaron. No
+ * se resuelve por parecido: lo verifica `resolverArchivo`, y sin coincidencia
+ * la acción degrada a respuesta de texto. Un cliente puede tener un catálogo
+ * sin precios y otro con precios y margen: mandar el equivocado una vez no se
+ * recupera.
+ */
+const archivoActions = [
+  z.object({
+    action: z.literal("enviar_archivo"),
+    nombre: z.string().min(1),
+    reply: z.string().optional(),
+  }),
+] as const;
+
 export const AgentAction = z.discriminatedUnion("action", [
   ...baseActions,
   ...agendaActions,
   ...consultaActions,
+  ...archivoActions,
 ]);
 
 /**
@@ -124,7 +146,39 @@ export const AgentAction = z.discriminatedUnion("action", [
  * `spread` condicional le quita a TypeScript el discriminante y el turno
  * pierde el tipado justo donde más importa —qué acción vino y con qué campos.
  */
-export function agentActionSchema(agenda: boolean, consulta = false) {
+export function agentActionSchema(
+  agenda: boolean,
+  consulta = false,
+  archivos = false
+) {
+  // 166 — Con tres banderas son ocho ramas, y se escriben enteras por el mismo
+  // motivo que antes eran cuatro: el spread condicional borra el
+  // discriminante. La repetición es el precio de que el turno siga tipado.
+  if (archivos) {
+    if (agenda && consulta) {
+      return z.discriminatedUnion("action", [
+        ...baseActions,
+        ...agendaActions,
+        ...consultaActions,
+        ...archivoActions,
+      ]);
+    }
+    if (agenda) {
+      return z.discriminatedUnion("action", [
+        ...baseActions,
+        ...agendaActions,
+        ...archivoActions,
+      ]);
+    }
+    if (consulta) {
+      return z.discriminatedUnion("action", [
+        ...baseActions,
+        ...consultaActions,
+        ...archivoActions,
+      ]);
+    }
+    return z.discriminatedUnion("action", [...baseActions, ...archivoActions]);
+  }
   if (agenda && consulta) {
     return z.discriminatedUnion("action", [
       ...baseActions,
@@ -184,7 +238,10 @@ export function degradeAction(action: AgentActionType): AgentActionType {
     action.action === "book_slot" ||
     action.action === "reschedule_slot" ||
     action.action === "cancel_slot" ||
-    action.action === "consultar"
+    action.action === "consultar" ||
+    // 166 — Un archivo que no resuelve degrada a texto. Es la mitad del
+    // candado: la otra mitad es no elegir «el más parecido».
+    action.action === "enviar_archivo"
   ) {
     return action.reply
       ? { action: "reply", text: action.reply }

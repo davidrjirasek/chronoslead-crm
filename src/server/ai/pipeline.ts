@@ -9,7 +9,13 @@ import { isAiConfiguredFor } from "@/lib/ai/provider";
 import { publish } from "@/server/events/bus";
 import { isWindowOpen } from "@/server/inbox/window";
 import { windowMsFor } from "@/server/channels/capabilities";
-import { SendError, sendText } from "@/server/inbox/send";
+import { SendError, sendMediaMessage, sendText } from "@/server/inbox/send";
+import {
+  assetDeArchivo,
+  listarArchivos,
+} from "@/server/archivos/catalogo";
+import { resolverArchivo } from "@/server/archivos/resolver";
+import { readMediaFile } from "@/server/whatsapp/media";
 import {
   agentActionSchema,
   degradeAction,
@@ -397,6 +403,20 @@ export async function runAgentTurn(
     })
     .catch(() => null);
 
+  /**
+   * 166 — Los archivos que ESTA organización puede compartir.
+   *
+   * Vacío —lo normal hasta que alguien carga uno— y ni el prompt ni el
+   * esquema mencionan la acción: el modelo no puede prometer un envío que
+   * nadie podría cumplir.
+   *
+   * Si la lectura falla se sigue sin archivos. Perder la posibilidad de
+   * mandar el catálogo es molesto; tumbar el turno y dejar al cliente sin
+   * ninguna respuesta es peor.
+   */
+  const archivos = await listarArchivos(organizationId).catch(() => []);
+  const hayArchivos = archivos.length > 0;
+
   const messages: ChatMessage[] = [
     {
       role: "system",
@@ -413,6 +433,7 @@ export async function runAgentTurn(
               dato: consulta.datoPedido,
             }
           : null,
+      archivos: archivos.map((a) => a.nombre),
       }),
     },
     ...history
@@ -449,7 +470,7 @@ export async function runAgentTurn(
   ];
 
   const result = await chatJson(
-    agentActionSchema(agenda, Boolean(consulta)),
+    agentActionSchema(agenda, Boolean(consulta), hayArchivos),
     messages,
     { organizationId }
   );
@@ -514,6 +535,57 @@ export async function runAgentTurn(
         );
       }
       return leido;
+    }
+  }
+
+  /**
+   * 166 — Enviar un archivo del negocio.
+   *
+   * El candado está en `resolverArchivo`: sin coincidencia NO se manda nada y
+   * la acción degrada a texto. No se elige «el más parecido» — un cliente
+   * puede tener un catálogo sin precios y otro con margen mayorista, y
+   * mandar el equivocado una vez no se recupera.
+   *
+   * Un fallo del envío tampoco tumba el turno: se registra y el cliente
+   * recibe igual la respuesta que lo acompañaba.
+   */
+  if (action.action === "enviar_archivo") {
+    const elegido = hayArchivos
+      ? resolverArchivo(action.nombre, archivos)
+      : null;
+    if (!elegido) {
+      if (hayArchivos) {
+        console.warn(
+          `[archivos] ${organizationId}: el modelo pidió «${action.nombre}», que no está en la lista — se degrada a texto`
+        );
+      }
+      action = degradeAction(action);
+    } else {
+      try {
+        const asset = await assetDeArchivo(organizationId, elegido.id);
+        if (!asset) throw new Error("el archivo ya no tiene su asset");
+        const data = await readMediaFile(organizationId, asset.assetId);
+        await sendMediaMessage({
+          conversationId,
+          organizationId,
+          file: {
+            data,
+            mimeType: asset.mimeType ?? "application/octet-stream",
+            fileName: asset.fileName ?? elegido.nombre,
+          },
+          caption: action.reply?.trim() || undefined,
+          aiGenerated: true,
+        });
+        return leido;
+      } catch (err) {
+        console.error(
+          `[archivos] ${organizationId}: no se pudo enviar «${elegido.nombre}»:`,
+          err
+        );
+        // El cliente no se queda sin nada: si el modelo escribió un texto para
+        // acompañar el archivo, ese texto sale igual.
+        action = degradeAction(action);
+      }
     }
   }
 

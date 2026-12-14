@@ -80,9 +80,9 @@ no puede mandar nada; construir el envío primero lo crearía.
 **Prueba independiente**: pedirle al resolutor nombres inexistentes, parecidos
 y de otra organización. Nunca devuelve «el más parecido».
 
-- [ ] T015 [P] [US3] Crear `src/server/archivos/resolver.ts` con `resolverArchivo(nombre, archivos)`: exacto → minúsculas → sin paréntesis final → `null`. **Sin parecidos ni distancia de edición**
-- [ ] T016 [P] [US3] Pruebas en `tests/unit/archivos-resolver.test.ts`: exacto, minúsculas, con coletilla `(sin precios)`, nombre inexistente → `null`, y que un nombre con paréntesis propio resuelva antes de que se recorte nada
-- [ ] T017 [US3] Prueba de que el catálogo está acotado: con dos organizaciones sembradas, el archivo de una no se resuelve desde la otra ni nombrándolo exacto (depende de T006)
+- [X] T015 [P] [US3] Crear `src/server/archivos/resolver.ts` con `resolverArchivo(nombre, archivos)`: exacto → minúsculas → sin paréntesis final → `null`. **Sin parecidos ni distancia de edición**
+- [X] T016 [P] [US3] Pruebas en `tests/unit/archivos-resolver.test.ts`: exacto, minúsculas, con coletilla `(sin precios)`, nombre inexistente → `null`, y que un nombre con paréntesis propio resuelva antes de que se recorte nada
+- [X] T017 [US3] Prueba de que el catálogo está acotado: con dos organizaciones sembradas, el archivo de una no se resuelve desde la otra ni nombrándolo exacto (depende de T006)
 
 ---
 
@@ -91,13 +91,13 @@ y de otra organización. Nunca devuelve «el más parecido».
 **Prueba independiente**: con un archivo cargado, pedirlo por WhatsApp y
 recibirlo.
 
-- [ ] T018 [US2] Agregar `archivoActions` en `src/server/ai/actions.ts` con `{"action":"enviar_archivo","nombre":"...","reply":"..."}`, registrado **solo si la organización tiene archivos**, igual que `agendaActions`
-- [ ] T019 [US2] En `src/server/ai/prompts.ts`, listar los nombres **uno por línea y limpios**, más una línea aparte: «devolvé el nombre EXACTO, sin agregarle nada». Es la lección de `Matriculado (ganado)` (depende de T018)
-- [ ] T020 [US2] En el prompt, la regla de cuándo enviar y la de **preguntar cuál** ante dos nombres parecidos en vez de elegir (depende de T019)
-- [ ] T021 [US2] Cargar los archivos de la organización en `src/server/ai/pipeline.ts` y pasarlos al prompt y al esquema (depende de T018)
-- [ ] T022 [US2] Ejecutar la acción en `pipeline.ts`: resolver con T015 → leer bytes con `readMediaFile` → `sendMediaMessage` con el `caption`. Sin coincidencia, `degradeAction` a texto (depende de T015, T021)
-- [ ] T023 [US2] Envolver el envío para que un fallo **no tumbe el turno**: se registra y el cliente recibe respuesta igual (depende de T022)
-- [ ] T024 [P] [US2] Pruebas en `tests/unit/archivos-accion.test.ts`: el prompt no nombra la acción sin archivos cargados, los nombres salen limpios, y un nombre que no resuelve degrada a texto
+- [X] T018 [US2] Agregar `archivoActions` en `src/server/ai/actions.ts` con `{"action":"enviar_archivo","nombre":"...","reply":"..."}`, registrado **solo si la organización tiene archivos**, igual que `agendaActions`
+- [X] T019 [US2] En `src/server/ai/prompts.ts`, listar los nombres **uno por línea y limpios**, más una línea aparte: «devolvé el nombre EXACTO, sin agregarle nada». Es la lección de `Matriculado (ganado)` (depende de T018)
+- [X] T020 [US2] En el prompt, la regla de cuándo enviar y la de **preguntar cuál** ante dos nombres parecidos en vez de elegir (depende de T019)
+- [X] T021 [US2] Cargar los archivos de la organización en `src/server/ai/pipeline.ts` y pasarlos al prompt y al esquema (depende de T018)
+- [X] T022 [US2] Ejecutar la acción en `pipeline.ts`: resolver con T015 → leer bytes con `readMediaFile` → `sendMediaMessage` con el `caption`. Sin coincidencia, `degradeAction` a texto (depende de T015, T021)
+- [X] T023 [US2] Envolver el envío para que un fallo **no tumbe el turno**: se registra y el cliente recibe respuesta igual (depende de T022)
+- [X] T024 [P] [US2] Pruebas en `tests/unit/archivos-accion.test.ts`: el prompt no nombra la acción sin archivos cargados, los nombres salen limpios, y un nombre que no resuelve degrada a texto
 
 ---
 

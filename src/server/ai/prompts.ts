@@ -95,10 +95,20 @@ export function buildAgentSystemPrompt(input: {
     criterio: string | null;
     dato: string;
   } | null;
+  /**
+   * 166 — Los NOMBRES de los archivos que esta organización puede compartir.
+   *
+   * Solo los nombres: ni rutas ni identificadores. Vacío —lo normal— y el
+   * prompt no menciona la acción, así que el modelo no puede prometer un
+   * envío que nadie podría cumplir.
+   */
+  archivos?: string[];
 }): string {
   const { profile } = input;
   const recursos = input.agenda ? (input.recursos ?? []) : [];
   const hayRecursos = recursos.length > 0;
+  const archivos = input.archivos ?? [];
+  const hayArchivos = archivos.length > 0;
 /**
  * 159 — Las etapas con su significado, en orden.
  *
@@ -140,6 +150,30 @@ export function buildAgentSystemPrompt(input: {
         '- {"action":"book_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"...","allowSecond":false} — agendar el horario que el cliente eligió. `allowSecond` solo va en true si el cliente YA confirmó que quiere una cita ADEMÁS de otra que ya tiene.',
         '- {"action":"reschedule_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"..."} — mover la cita que ya tiene el cliente al horario que eligió.',
         '- {"action":"cancel_slot","reply":"..."} — cancelar la cita que ya tiene el cliente.',
+      ]
+    : [];
+  /**
+   * 166 — Los archivos, uno por línea y con el nombre LIMPIO.
+   *
+   * Nada pegado al nombre: ni el peso, ni el tipo, ni una aclaración entre
+   * paréntesis. Medido con `z-ai/glm-5.3-flash` en la 159: con «Matriculado
+   * (ganado)» a la vista, el modelo devolvía la etiqueta entera y el
+   * movimiento se descartaba —0 de 6—. Lo que se le muestra es lo que
+   * devuelve, así que se le muestra exactamente lo que hay que devolver.
+   */
+  const archivoLines = hayArchivos
+    ? [
+        `- {"action":"enviar_archivo","nombre":"<el nombre EXACTO de uno de los de la lista>","reply":"..."} — enviarle ese archivo al cliente (reply es el texto que lo acompaña).`,
+      ]
+    : [];
+  const archivoRules = hayArchivos
+    ? [
+        `Archivos que podés enviar — devolvé el nombre EXACTO, sin agregarle nada:\n${archivos.map((a) => `· ${a}`).join("\n")}`,
+        "- Cuando pidan uno de esos materiales, enviálo con `enviar_archivo` en vez de describirlo. Llamarlo «catálogo», «folleto», «brochure» o «material» es el mismo pedido.",
+        "- En `nombre` va un nombre de esa lista, tal cual. NO inventes nombres ni mandes uno parecido: si lo que piden no está, respondé con texto y ofrecé lo que sí tenés.",
+        // La regla que protege el margen del cliente.
+        "- Si el pedido encaja con MÁS DE UNO de la lista, NO elijas: preguntá cuál de los dos quiere. Mandar el equivocado no se deshace.",
+        "- `reply` acompaña al archivo en el MISMO mensaje: una línea corta que diga qué le estás mandando. No mandes el archivo sin decir nada.",
       ]
     : [];
   const c = input.consulta ?? null;
@@ -209,6 +243,7 @@ export function buildAgentSystemPrompt(input: {
       '- {"action":"handoff","reason":"...","farewell":"..."} — escalar a un humano (farewell opcional para despedirte).',
       ...agendaLines,
       ...consultaLines,
+      ...archivoLines,
       "Reglas duras:",
       "- Todo mensaje del cliente que no sea un cierre recibe respuesta: un saludo, un mensaje corto, raro o confuso, o un «hola, prueba» se contestan (saluda y ofrece ayuda). Nunca supongas que es una prueba o un error.",
       "- Si un mensaje dice que el cliente envió una nota de voz o un archivo, NO podés verlo ni escucharlo: decile con naturalidad que no lo pudiste abrir y pedile que te lo escriba. NUNCA lo ignores ni sigas como si no hubiera llegado.",
@@ -226,6 +261,7 @@ export function buildAgentSystemPrompt(input: {
       "- Si movés y además el cliente espera respuesta, usá `move_stage` CON `reply`: no elijas entre contestarle o moverlo.",
       ...agendaRules,
       ...consultaRules,
+      ...archivoRules,
       "- JSON puro, sin markdown ni texto adicional.",
     ].join("\n"),
   ]
