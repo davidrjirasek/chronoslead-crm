@@ -5,6 +5,7 @@ import {
   subirAdjuntoAZernio,
 } from "@/server/zernio/adjuntos";
 import { MetaApiError } from "@/lib/meta/client";
+import { kindFromMime } from "@/server/whatsapp/media";
 
 /**
  * 139 — Frontera de salida de WhatsApp cuando el transporte es Zernio
@@ -58,19 +59,29 @@ export async function sendZernioWhatsappMedia(input: {
       { status: 400 }
     );
   }
+  const nombre = input.file.fileName ?? "archivo";
   const attachmentUrl = await subirAdjuntoAZernio({
     token: input.credentials.token,
     data: input.file.data,
     mimeType: input.file.mimeType,
-    // Zernio usa el nombre para el archivo que ve quien lo recibe: sin uno,
-    // llegaría como «blob» o similar y nadie sabría qué abrió.
-    fileName: input.file.fileName ?? "archivo",
+    fileName: nombre,
   });
+  /**
+   * El tipo que espera Zernio no es el nuestro: un documento va como `file`.
+   * Sin tipo explícito asume `file`, pero decirlo evita que una imagen o un
+   * audio lleguen como adjunto genérico en vez de verse en el chat.
+   */
+  const kind = kindFromMime(input.file.mimeType);
+  const attachmentType = kind === "document" ? "file" : kind;
   return enviarAdjuntoZernio({
     token: input.credentials.token,
     accountId: input.credentials.accountRef,
     conversationId: input.threadRef,
     attachmentUrl,
+    attachmentType,
+    // Solo lo mira cuando es documento, pero se manda siempre: es el nombre
+    // que ve quien lo recibe, y sin él WhatsApp muestra «Sin título».
+    attachmentName: nombre,
     caption: input.caption,
     idempotencyKey: input.idempotencyKey,
   });

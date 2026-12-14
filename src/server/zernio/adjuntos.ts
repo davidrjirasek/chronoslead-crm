@@ -84,13 +84,27 @@ export async function enviarAdjuntoZernio(input: {
   accountId: string | null;
   conversationId: string;
   attachmentUrl: string;
+  /** Cómo lo tiene que tratar WhatsApp. Un documento va como `file`. */
+  attachmentType: "image" | "video" | "audio" | "file";
+  /**
+   * El nombre que ve quien lo recibe.
+   *
+   * Sin esto WhatsApp muestra «Sin título» aunque la URL termine en el nombre
+   * correcto: el nombre viaja en el cuerpo, no se deduce del enlace. Pasó en
+   * el primer envío real y por eso está escrito acá.
+   */
+  attachmentName?: string;
   caption?: string;
   idempotencyKey?: string;
 }): Promise<{ platformMessageId: string }> {
   const body: Record<string, unknown> = {
     accountId: input.accountId,
     attachmentUrl: input.attachmentUrl,
+    attachmentType: input.attachmentType,
   };
+  if (input.attachmentType === "file" && input.attachmentName) {
+    body.attachmentName = input.attachmentName;
+  }
   if (input.caption) body.message = input.caption;
 
   const res = await zernioFetch(

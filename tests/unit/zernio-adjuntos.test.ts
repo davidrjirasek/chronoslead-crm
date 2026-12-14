@@ -99,6 +99,29 @@ describe("sendZernioWhatsappMedia", () => {
     });
   });
 
+  it("manda el NOMBRE del archivo: sin él WhatsApp muestra «Sin título»", async () => {
+    // Pasó en el primer envío real: el PDF llegó como «Sin título», aunque la
+    // URL terminaba en el nombre correcto. El nombre viaja en el cuerpo.
+    await sendZernioWhatsappMedia({
+      credentials: CREDENCIALES,
+      threadRef: "conv_zernio_1",
+      file: PDF,
+    });
+    expect(llamadas[1]?.body).toMatchObject({
+      attachmentType: "file",
+      attachmentName: "Catálogo 2027.pdf",
+    });
+  });
+
+  it("una imagen va como imagen, no como adjunto genérico", async () => {
+    await sendZernioWhatsappMedia({
+      credentials: CREDENCIALES,
+      threadRef: "conv_zernio_1",
+      file: { data: Buffer.from("x"), mimeType: "image/jpeg", fileName: "foto.jpg" },
+    });
+    expect(llamadas[1]?.body).toMatchObject({ attachmentType: "image" });
+  });
+
   it("le pone un nombre al archivo aunque no venga, para que no llegue anónimo", async () => {
     await sendZernioWhatsappMedia({
       credentials: CREDENCIALES,
