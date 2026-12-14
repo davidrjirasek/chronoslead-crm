@@ -3578,6 +3578,18 @@ Dos hallazgos que condicionan todo, medidos antes de tocar nada:
 Los dos slugs (`za-propiedades`, `agente-za-propiedades`) se reservan junto
 con `blulory` (rama 158, sin fusionar).
 
+### El VPS pasó a 8 GB (2026-12-14)
+
+Con el OK del dueño y pago mensual (KVM 2 de Hostinger: 8 GB, 2 núcleos,
+100 GB; 112,89 MX$ hoy con saldo a favor, 381,99 MX$/mes desde el 14-ene;
+el anual salía 2.724,75 MX$ y lo descartó). La mejora reinició el servidor:
+**49 segundos sin servicio**, medidos desde fuera cada 15 s (a los 17 s
+nada respondía, a los 33 s el proxy daba 525/503, a los 49 s las dos casas
+otra vez en 200). Coolify ya ve 8,3 GB de memoria total. El disco sigue
+mostrando 50 GB: **pendiente de verificar** si Hostinger lo amplió solo o
+hay que crecer la partición. Con esto cae la traba de memoria para
+ChronosLead Realty; sigue en pie la del agente Nea sin Zernio.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
