@@ -79,12 +79,16 @@ un cliente reciba un precio viejo.
 5. Dado que un miembro con rol de atención (no administrador) intenta entrar
    a la pantalla o llamar a la ruta, entonces recibe 403 y no ve la pestaña.
 
-### Historia 2 — La cotización cambia a mitad de semana (P2)
+### Historia 2 — Cambiar la cotización o los gastos sin subir un Excel (P2)
 
-El dólar se mueve y Lucas quiere que los guaraníes se recalculen sin esperar
-al lunes ni volver a subir el Excel. Entra a la misma pantalla, cambia la
-cotización (o los gastos) y aprieta «Recalcular». Los dos bloques se
-regeneran con la lista vigente y los valores nuevos.
+La cotización no es el dólar de mercado: es un **valor interno que la
+administración de Blulory fija cada lunes** junto con la lista. Por eso lo
+normal es que entre con el Excel y no se toque en la semana. Pero puede pasar
+que la administración decida cambiarla, o que cambien los gastos
+administrativos, en un momento en que no hay Excel nuevo que subir. Lucas
+entra a la misma pantalla, cambia el valor que corresponda y aprieta
+«Recalcular». Los dos bloques se regeneran con la lista vigente y los valores
+nuevos, y queda registrado en el historial.
 
 **Criterios de aceptación**
 
@@ -151,9 +155,12 @@ dueño del 15-dic: «para poder corroborar o cruzar».
   roles `owner` y `admin`, y solo cuando la bandera de despliegue
   `LISTA_PRECIOS` está encendida. Blulory la tiene; el multicliente no.
 - **FR-002**: Subida de un archivo `.xlsx` (máximo 5 MB) por `multipart`,
-  con dos campos numéricos obligatorios: cotización (Gs por US$, entero
-  positivo) y gastos administrativos (US$, entero ≥ 0). Los dos se guardan
-  como ajuste de la organización y se precargan la próxima vez.
+  con dos campos numéricos obligatorios: cotización interna (Gs por US$,
+  entero positivo; la fija la administración del negocio, no es el dólar de
+  mercado) y gastos administrativos (US$, entero ≥ 0). Los dos se guardan
+  como ajuste de la organización y se precargan la próxima vez. La pantalla
+  los llama «Cotización del dólar (la que fija administración)» y «Gastos
+  administrativos por unidad».
 - **FR-003**: Lectura del Excel con el formato de Blulory: tres grupos de
   columnas (stock, producto, precio final, precio mayorista) en posiciones
   fijas, filas de sección detectadas por «texto sin precios». Solo entran
@@ -250,6 +257,8 @@ dueño del 15-dic: «para poder corroborar o cruzar».
   mensaje y se ajusta el lector.
 - La regla de precio (sumar gastos, multiplicar, redondear hacia arriba a
   100.000) es la que dio el dueño el 3-dic y no cambia por producto.
+- La cotización la decide la administración de Blulory cada lunes; el
+  sistema no la consulta en ningún lado ni la actualiza solo.
 - Los textos de sección del Excel («MAS BARATOS», «PROMOCION ULTIMAS
   UNIDADES», «DEPORTIVOS») sirven como pista para las notas («promoción»,
   «últimas unidades») pero no se copian literalmente al bloque.
