@@ -13,10 +13,10 @@ lunes ese mismo Excel.» Decisiones del 15-dic: **solo para Blulory**, **solo
 administradores**, y al subir se indican **la cotización del dólar del día y
 los gastos administrativos (hoy 40 dólares)**.
 
-**Carril**: completo (Principio VI). No toca el esquema de tablas: los
-ajustes viven en `organization.metadata` y los bloques generados son
-entradas normales de `kb_entry`, pero suma una dependencia (lector de
-`.xlsx`), una ruta de subida y una pestaña de Ajustes detrás de bandera.
+**Carril**: completo (Principio VI). Suma una tabla chica (el historial de
+cargas), un lector de `.xlsx`, rutas de subida y descarga, y una pestaña de
+Ajustes detrás de bandera. Los bloques generados son entradas normales de
+`kb_entry`.
 
 ## Contexto
 
@@ -108,6 +108,24 @@ alternativa más cercana.
 2. Dado un modelo con stock bajo (umbral configurable, por defecto ≤ 3
    unidades sumando colores), entonces el bloque lo marca «pocas unidades».
 
+### Historia 4 — «A mí me dieron otro precio el mes pasado» (P2)
+
+Un cliente discute un precio. Lucas abre Ajustes → Lista de precios →
+**Historial**, ve la lista de todas las cargas (fecha de vigencia, quién la
+subió, cotización y gastos usados), abre la de ese mes y lee **el texto
+exacto que Blu usaba esa semana**, o descarga el Excel original. Pedido del
+dueño del 15-dic: «para poder corroborar o cruzar».
+
+**Criterios de aceptación**
+
+1. Dada una carga aplicada, entonces queda en el historial con: fecha de
+   vigencia, quién, cuándo, cotización, gastos, el Excel original
+   descargable y el texto de los bloques tal como se generaron.
+2. Dado un recálculo (Historia 2), entonces también queda en el historial,
+   marcado como recálculo, con los nuevos valores y el texto nuevo; el Excel
+   es el de la carga que recalculó.
+3. Nada del historial se borra desde la pantalla. Es registro.
+
 ### Casos borde
 
 - Dos subidas el mismo día: la última aplicada manda; la vista previa lo
@@ -169,8 +187,15 @@ alternativa más cercana.
 - **FR-010**: Registro en la bitácora de la organización (si existe el
   mecanismo de la 136) o, si no, en el log del servidor: quién cargó qué y
   cuándo. Sin datos del archivo en el log.
-- **FR-011**: El archivo subido **no se conserva**: se lee en memoria y se
-  descarta. Lo que persiste es el resumen por modelo en metadata.
+- **FR-011**: Cada aplicación y cada recálculo quedan en un **historial**
+  propio de la organización: fecha de vigencia, autor, momento, cotización,
+  gastos, el **Excel original** (guardado en el volumen `/data` de la
+  instancia, dentro de la carpeta de la organización, como los adjuntos) y
+  el **texto de los bloques generados**. La pestaña lo lista y permite
+  descargar el Excel y ver el texto de cada carga. No hay borrado desde la
+  pantalla. Guardarlo en un servicio externo (Drive) queda fuera: sería una
+  dependencia de terceros en el núcleo (Principio II); el servidor ya tiene
+  el disco y el patrón.
 - **FR-012**: Todo input validado con Zod; la ruta responde 403 a quien no
   configure, 404 con la bandera apagada, 413 por tamaño, 422 por formato.
 
@@ -181,6 +206,10 @@ alternativa más cercana.
   con sus precios US$ y guaraníes y sus notas de stock, ids de las entradas
   generadas.
 - **Entrada generada** (`kb_entry`, `kind = block`): el texto que lee Blu.
+- **Carga del historial** (tabla nueva `lista_precios_carga`, con
+  `organization_id` NOT NULL): vigente desde, autor, momento, tipo
+  (carga/recálculo), cotización, gastos, ruta del Excel en `/data`, nombre
+  original, tamaño, texto de los bloques generados, cantidad de modelos.
 
 ## Fuera de alcance
 
@@ -188,6 +217,7 @@ alternativa más cercana.
   multicliente; si otro cliente lo pide, es otra spec que generalice el
   formato del Excel).
 - Editar precios uno por uno desde la pantalla: la fuente es el Excel.
+- Guardar el historial en Drive u otro servicio externo.
 - Gadgets, electrodomésticos y lo que no es movilidad: siguen en el bloque
   manual «Gadgets y hogar».
 - Mostrar stock exacto al cliente: Blu sigue diciendo «pocas unidades» o

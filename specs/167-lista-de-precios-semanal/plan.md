@@ -43,7 +43,14 @@
    + `lista-precios-client.tsx`): estado actual, formulario de carga con los
    dos números precargados, vista previa en tres listas (altas, bajas,
    cambios) y botón «Aplicar» separado; sección «Recalcular».
-8. **Sin guardar el archivo**: se lee en memoria y se descarta (FR-011).
+8. **Historial** (FR-011, Historia 4): tabla `lista_precios_carga`
+   (`organization_id` NOT NULL, índice por organización y fecha) + migración
+   `pnpm db:generate`. El Excel se guarda en
+   `MEDIA_DIR/{organizationId}/lista-precios/{vigenteDesde}-{id}.xlsx` (mismo
+   volumen y misma convención que los adjuntos) y el texto generado en la
+   fila. `GET /api/settings/lista-precios/historial` lista; `GET
+   …/historial/{id}/excel` descarga con el nombre original (solo
+   administradores, misma organización por `scoped()`).
 
 ## Lo que se reusa
 
@@ -59,6 +66,7 @@
   `tests/fixtures/lista-precios/`); parser (secciones, duplicados, celdas
   vacías); regla de precio (4.865.000 → 4.900.000; 310+40 × 6.300 →
   2.300.000); diff (altas/bajas/cambios); generador de bloques (snapshot).
+- Historial: dos cargas y un recálculo quedan en orden, la descarga devuelve el mismo binario, y una organización no ve el historial de otra.
 - Integración de ruta: 404 sin bandera, 403 con `member`, 413, 422, y el
   reemplazo sin duplicar en dos aplicaciones seguidas.
 - `pnpm typecheck && lint && test && build`, y `test:e2e:aislamiento` con la
