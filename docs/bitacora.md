@@ -3592,6 +3592,22 @@ otra vez en 200). Coolify ya ve 8,3 GB de memoria total. El disco creció solo: 
 mostraba 50 GB porque su métrica se refresca más lento. Con esto cae la traba de memoria para
 ChronosLead Realty; sigue en pie la del agente Nea sin Zernio.
 
+### Dos cosas del 15-dic en Blulory
+
+- **Spec 167, lista de precios semanal desde Ajustes.** El dueño decidió: solo
+  Blulory (bandera `LISTA_PRECIOS`), solo administradores, y al subir el Excel
+  se indican la cotización del dólar del día y los gastos administrativos
+  (40 US$). Spec escrita en la rama `167-lista-de-precios-semanal`; hasta que
+  exista, el circuito es manual: segunda carga hecha hoy con el Excel del 14
+  (N8 pasó a 72 V y mayorista 680; agotados Las Vegas, Greece, ME04, G60 Max,
+  G80, V8 Pro, V8 fat). Se reactivó la IA en 6 conversaciones apagadas a mano.
+- **Ajustes → Consulta muestra ejemplos del colegio** («cuando un padre
+  pregunta cuánto saldo le queda a su hijo», «el saldo del alumno»). Son los
+  `placeholder` de la pantalla de la 151, escritos con el caso de The Student
+  Store. Al dueño le pareció un dato ajeno. Hay que hacerlos neutros («el
+  estado de un pedido», «el número de documento»). Va con el despliegue de la
+  167.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
