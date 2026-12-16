@@ -3592,6 +3592,70 @@ otra vez en 200). Coolify ya ve 8,3 GB de memoria total. El disco creció solo: 
 mostraba 50 GB porque su métrica se refresca más lento. Con esto cae la traba de memoria para
 ChronosLead Realty; sigue en pie la del agente Nea sin Zernio.
 
+### Dos cosas del 15-dic en Blulory
+
+- **Spec 167, lista de precios semanal desde Ajustes.** El dueño decidió: solo
+  Blulory (bandera `LISTA_PRECIOS`), solo administradores, y al subir el Excel
+  se indican la cotización del dólar del día y los gastos administrativos
+  (40 US$). Spec escrita en la rama `167-lista-de-precios-semanal`; hasta que
+  exista, el circuito es manual: segunda carga hecha hoy con el Excel del 14
+  (N8 pasó a 72 V y mayorista 680; agotados Las Vegas, Greece, ME04, G60 Max,
+  G80, V8 Pro, V8 fat). Se reactivó la IA en 6 conversaciones apagadas a mano.
+- **Ajustes → Consulta muestra ejemplos del colegio** («cuando un padre
+  pregunta cuánto saldo le queda a su hijo», «el saldo del alumno»). Son los
+  `placeholder` de la pantalla de la 151, escritos con el caso de The Student
+  Store. Al dueño le pareció un dato ajeno. Hay que hacerlos neutros («el
+  estado de un pedido», «el número de documento»). Va con el despliegue de la
+  167.
+
+### La lista de precios semanal ya se carga desde Ajustes (2026-12-15, spec 167)
+
+**Qué quedó.** Pestaña Ajustes → Lista de precios, solo con `LISTA_PRECIOS=on` y
+solo para propietario o administrador. El lunes alguien sube el Excel, pone la
+cotización interna (la que fija la administración, no la del mercado) y los
+gastos administrativos (40 US$ precargados), **ve qué cambia** —modelos
+nuevos, los que ya no figuran, los precios en dólares que se movieron, y el
+texto completo que va a leer el agente— y recién ahí aplica. Aplicar hace tres
+cosas en una transacción: guarda la carga en el historial (el Excel original en
+`/data/media/{org}/{id}` y los bloques exactos), reemplaza las dos entradas de
+conocimiento anteriores por las nuevas, y deja apuntada la carga vigente en
+`organization.metadata.listaPrecios`. Hay un segundo formulario para **cambiar
+cotización o gastos sin Excel** (el dólar a mitad de semana): mismos modelos,
+texto regenerado, y también queda en el historial como «Recálculo». El
+historial no se borra nunca; cada carga se descarga y muestra su texto. En la
+pantalla Agente las dos entradas llevan la marca «Generado por la lista de
+precios», para que nadie las edite a mano.
+
+**Cómo se probó.** En local (`alfa.lvh.me`, base de desarrollo): carga del
+Excel del 1-dic (58 modelos, primera lista), carga del 15-dic (49 modelos; la
+vista previa mostró las 9 bajas y el único cambio real, N8 mayorista 620→680),
+recálculo a 6.500 (la U2 pasó de Gs 4.700.000 a 4.900.000, como da la regla),
+descarga del Excel (200, el archivo íntegro), y la base con exactamente dos
+entradas de la lista después de tres aplicaciones. 22 tests unitarios con los
+dos Excel reales como fixtures (lector, formato, familias, regla, diferencias,
+bloques, puerta). La regla Gs: `ceil((usd + gastos) × cotización / 100.000) ×
+100.000`.
+
+**Decisiones de forma que conviene saber.** El lector `.xlsx` es propio (ZIP +
+`inflateRawSync` + sharedStrings con texto enriquecido + primera hoja por
+`workbook.xml.rels`): no entró ninguna dependencia. Los accesorios chicos
+(candado, cámaras) quedan fuera porque el redondeo a los 100.000 convierte un
+candado de 20 US$ en «Gs 400.000». Los modelos que salieron del Excel se
+listan en el bloque como agotados (que no los ofrezca, pero que sepa qué
+contestar). Si un bloque pasara los 8.000 caracteres de una entrada, se parte
+por sección, nunca se trunca.
+
+**Qué sigue.** T11: gate completo y `test:e2e:aislamiento` con la bandera
+apagada. T12: desplegar en Blulory con `LISTA_PRECIOS=on` **solo con el OK del
+dueño**, y hacer la primera carga real con el Excel del 15-dic desde la
+pantalla (hoy las entradas de Blu son las cargadas a mano: la primera carga
+desde Ajustes no las conoce, así que hay que borrar las dos manuales en Agente
+el mismo día, o quedan precios duplicados). En el mismo despliegue van el
+arreglo de los ejemplos de Consulta y **`conversation.started` sumado a
+`ZERNIO_EVENTS`** (el pendiente de código del 3-dic: cada «Conectar por
+Zernio» lo quitaba del webhook, y sin él Resultados no sabe de qué anuncio
+vino cada chat). Con eso, reconectar deja de romper la atribución.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:

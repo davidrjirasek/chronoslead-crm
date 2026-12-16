@@ -305,6 +305,9 @@ describe("139 · el webhook pide los eventos que hacen falta", () => {
     expect(ZERNIO_EVENTS).toContain("message.delivered");
     expect(ZERNIO_EVENTS).toContain("message.read");
     expect(ZERNIO_EVENTS).toContain("message.failed");
+    // 144 — el único evento que trae el anuncio Click-to-WhatsApp. Faltó, y
+    // cada reconexión lo quitaba del webhook del cliente (Blulory, 3-dic-2026).
+    expect(ZERNIO_EVENTS).toContain("conversation.started");
   });
 });
 

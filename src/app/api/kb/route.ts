@@ -4,6 +4,8 @@ import { apiError, parseBody, withAuth } from "@/lib/api";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
 import { scoped } from "@/lib/db/tenant";
+import { listaPreciosEnabled } from "@/server/lista-precios/flag";
+import { estadoListaPrecios } from "@/server/lista-precios/store";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,13 @@ export const GET = withAuth(async (session) => {
     .from(schema.kbEntry)
     .where(scoped(schema.kbEntry.organizationId, session.organizationId))
     .orderBy(asc(schema.kbEntry.createdAt));
-  return Response.json({ entries });
+  // 167 — Cuáles de estas entradas las escribió la lista de precios: la
+  // pantalla las marca para que nadie las edite a mano (se pisan en la
+  // próxima carga) y sepa dónde se cambian.
+  const listaPreciosIds = listaPreciosEnabled()
+    ? (await estadoListaPrecios(session.organizationId)).kbEntryIds
+    : [];
+  return Response.json({ entries, listaPreciosIds });
 });
 
 const createSchema = z

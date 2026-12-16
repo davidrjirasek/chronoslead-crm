@@ -46,6 +46,10 @@ export const envSchema = z.object({
   // conversacion, no se le reporta nada a Meta y la superficie da 404.
   // Ej.: ATRIBUCION=on
   ATRIBUCION: z.string().optional(),
+  // 167: Ajustes - Lista de precios (subir el Excel semanal y generar el
+  // conocimiento del agente). Apagada por defecto: hoy el formato del Excel es
+  // el de un solo cliente. Ej.: LISTA_PRECIOS=on
+  LISTA_PRECIOS: z.string().optional(),
   // 015: bases de los conectores. Solo se sobreescriben para apuntar a los
   // mocks en el self-test; en producción se usan las reales.
   ZOOM_BASE_URL: z.string().url().default("https://api.zoom.us/v2"),

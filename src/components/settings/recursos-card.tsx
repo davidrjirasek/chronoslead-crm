@@ -262,7 +262,7 @@ function FichaDeRecurso({
         <Input
           value={criterio}
           onChange={(e) => setCriterio(e.target.value)}
-          placeholder="cuando el alumno va de 4.º grado en adelante"
+          placeholder="cuando el cliente pide atención en el turno de la tarde"
           className="h-9"
         />
         <p className="text-[11px] text-text-3">

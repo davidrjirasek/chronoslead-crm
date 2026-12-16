@@ -6,6 +6,10 @@ const config = [
   {
     ignores: [
       "node_modules/**",
+      // Los worktrees de otras sesiones viven acá; cada uno trae su propio
+      // código y su propio lint. Sin esto, `eslint .` los barre y falla por
+      // archivos que no son de esta rama.
+      ".claude/**",
       ".next/**",
       "dist/**",
       "drizzle/**",

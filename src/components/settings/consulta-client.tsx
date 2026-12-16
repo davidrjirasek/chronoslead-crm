@@ -155,7 +155,7 @@ export function ConsultaClient() {
                 id="c-name"
                 value={c.name}
                 onChange={(e) => set({ name: e.target.value })}
-                placeholder="el saldo del alumno"
+                placeholder="el estado de un pedido"
               />
             </div>
             <div className="space-y-1">
@@ -164,7 +164,7 @@ export function ConsultaClient() {
                 id="c-dato"
                 value={c.datoPedido}
                 onChange={(e) => set({ datoPedido: e.target.value })}
-                placeholder="el número de cédula del alumno"
+                placeholder="el número de pedido o de documento"
               />
             </div>
           </div>
@@ -175,7 +175,7 @@ export function ConsultaClient() {
               id="c-criterio"
               value={c.criterio ?? ""}
               onChange={(e) => set({ criterio: e.target.value })}
-              placeholder="cuando un padre pregunta cuánto saldo le queda a su hijo"
+              placeholder="cuando un cliente pregunta en qué estado está su pedido"
             />
             <p className="text-[11px] text-text-3">
               Esto lo lee el agente para decidir cuándo consultar. Escribilo
@@ -214,7 +214,7 @@ export function ConsultaClient() {
                 id="c-req"
                 value={c.requestField}
                 onChange={(e) => set({ requestField: e.target.value })}
-                placeholder="student_ci"
+                placeholder="document_id"
               />
             </div>
             <div className="space-y-1">

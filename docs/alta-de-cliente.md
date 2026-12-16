@@ -523,6 +523,15 @@ Qué revisar:
 - ¿Las reuniones que agenda existen de verdad en el calendario?
 - ¿Las notas de voz las entiende? (si el conector de transcripción está activo)
 
+### Si el cliente cambia precios cada semana (solo Blulory por ahora)
+
+Existe Ajustes → Lista de precios (spec 167): sube el Excel, pone la
+cotización interna y los gastos, ve qué cambia y aplica; el conocimiento del
+agente se regenera solo y cada carga queda en el historial con su Excel. Está
+detrás de `LISTA_PRECIOS=on` porque el lector entiende hoy **un** formato de
+Excel, el de Blulory. Para otro cliente hay que escribir su formato en
+`src/server/lista-precios/` antes de encenderle la bandera.
+
 ---
 
 ## Lista de control

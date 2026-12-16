@@ -63,6 +63,8 @@ const prefixes = {
    * en cada listado, y un olvido ahí publica la foto que mandó alguien.
    */
   archivoDelNegocio: "arc",
+  /** 167 — Una carga de la lista de precios semanal (Excel o recálculo). */
+  listaPreciosCarga: "lpc",
 } as const;
 
 export type IdKind = keyof typeof prefixes;
