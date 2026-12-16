@@ -3666,7 +3666,13 @@ byte que el fixture del repo), cotización 6.300, gastos 40, rige desde el
 lunes 14. La vista previa dijo 49 modelos y «primera lista»; al aplicar
 quedaron las dos entradas generadas (motos; bicis y scooters) y se borraron
 las dos manuales del mismo día (`kb_ib0a…`, `kb_qzlq…`), así que Blu sigue
-con 17 entradas y una sola lista. Historial con una carga, Excel descargable.
+con 17 entradas y una sola lista. Después, para que Blu volviera a saber qué
+se agotó (la primera carga no tiene con qué comparar y el bloque salía sin la
+lista de agotados que el manual sí tenía), se cargó la planilla del 30-nov y
+de nuevo la del 14-dic: el historial quedó con tres cargas y el bloque de
+motos con sus nueve «no figuran esta semana» (Las Vegas, ME04, X9 con
+protectores, Greece; G60 Max, G80, V8 y las dos V8 Pro en bicis). La vigente
+es la del 14-dic, 49 modelos, cotización 6.300.
 
 **Lo que cambia para el equipo los lunes:** ya no hay script de Python ni
 borrar y pegar bloques en Agente. Un administrador entra a Ajustes → Lista de
