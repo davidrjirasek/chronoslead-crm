@@ -3656,6 +3656,29 @@ arreglo de los ejemplos de Consulta y **`conversation.started` sumado a
 Zernio» lo quitaba del webhook, y sin él Resultados no sabe de qué anuncio
 vino cada chat). Con eso, reconectar deja de romper la atribución.
 
+### La lista de precios ya se carga desde Ajustes en Blulory (2026-12-15, noche)
+
+Con el OK del dueño («Ok, aprobado, desplegá en Blulory»): merge de la 167 a
+main (`f3a1ace`), `LISTA_PRECIOS=on` en el runtime de `blulory-crm` en
+Coolify, deploy en 4 min 36 s, `/api/health` con el commit nuevo. **Primera
+carga real desde la pantalla**: el Excel del 15-dic (el mismo archivo byte a
+byte que el fixture del repo), cotización 6.300, gastos 40, rige desde el
+lunes 14. La vista previa dijo 49 modelos y «primera lista»; al aplicar
+quedaron las dos entradas generadas (motos; bicis y scooters) y se borraron
+las dos manuales del mismo día (`kb_ib0a…`, `kb_qzlq…`), así que Blu sigue
+con 17 entradas y una sola lista. Historial con una carga, Excel descargable.
+
+**Lo que cambia para el equipo los lunes:** ya no hay script de Python ni
+borrar y pegar bloques en Agente. Un administrador entra a Ajustes → Lista de
+precios, sube el Excel, pone la cotización que fija la administración, mira
+qué cambió y aplica. Si el dólar se mueve en la semana, el segundo formulario
+recalcula sin Excel. Todo queda en el historial.
+
+**Trampa vista al cargar:** el campo de fecha es nativo del navegador; si se
+tipea con el foco en el lugar equivocado queda «06/03/0001» y el botón no se
+habilita hasta corregirla. Humano no le pasa (elige con el calendario), pero
+conviene que el campo rechace años absurdos.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
