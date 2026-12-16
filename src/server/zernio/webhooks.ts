@@ -30,6 +30,12 @@ export const ZERNIO_MESSAGE_EVENT = "message.received";
  *   del saliente. Sin ellos el mensaje llega pero se queda con el reloj
  *   puesto para siempre, y el operador no sabe si salió.
  *
+ * - `conversation.started` es el ÚNICO evento que trae el anuncio
+ *   Click-to-WhatsApp que abrió la conversación (spec 144). Sin él, Resultados
+ *   no sabe de qué anuncio vino cada chat. Faltaba de esta lista, y cada
+ *   «Conectar por Zernio» reescribía el webhook del cliente sin él: pasó en
+ *   Blulory el 3 y el 4 de diciembre de 2026, y hubo que reponerlo a mano.
+ *
  * Pedirlos de más no molesta a los otros canales: sus normalizadores
  * descartan todo lo que no sea `message.received`.
  *
@@ -44,6 +50,7 @@ export const ZERNIO_EVENTS: readonly string[] = [
   "message.delivered",
   "message.read",
   "message.failed",
+  "conversation.started",
 ];
 
 /** Un webhook de `GET /webhooks/settings`, en lo que a Vocero le importa. */

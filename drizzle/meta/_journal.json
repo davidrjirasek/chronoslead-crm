@@ -281,6 +281,13 @@
       "when": 1797020412276,
       "tag": "0039_previous_random",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797378587587,
+      "tag": "0040_yellow_black_knight",
+      "breakpoints": true
     }
   ]
 }

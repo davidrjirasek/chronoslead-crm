@@ -105,8 +105,11 @@ export function settingsSections({
   instagram = false,
   messenger = false,
   tiktok = false,
+  listaPrecios = false,
 }: {
   agenda?: boolean;
+  /** 167 — "Lista de precios" solo con la bandera LISTA_PRECIOS. */
+  listaPrecios?: boolean;
   /** 016 — "Anuncios" existe solo con la bandera ATRIBUCION. */
   atribucion?: boolean;
   /** 023 — "Instagram" solo si el canal está encendido con CHANNELS. */
@@ -144,6 +147,8 @@ export function settingsSections({
     { href: "/settings/archivos", label: "Archivos" },
     { href: "/settings/team", label: "Equipo" },
   ];
+  // 167 — Al lado de Archivos: es material del negocio que el agente usa.
+  if (listaPrecios) negocio.splice(3, 0, { href: "/settings/lista-precios", label: "Lista de precios" });
   if (atribucion) negocio.push({ href: "/settings/ads", label: "Anuncios" });
 
   return [

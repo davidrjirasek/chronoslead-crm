@@ -40,6 +40,8 @@ export function AgentClient() {
   const [aiConfigured, setAiConfigured] = useState(true);
   const [aiMensaje, setAiMensaje] = useState<string | null>(null);
   const [entries, setEntries] = useState<KbEntry[]>([]);
+  // 167 — Las entradas que genera la lista de precios (vacío sin la bandera).
+  const [listaPreciosIds, setListaPreciosIds] = useState<string[]>([]);
   const [kbSize, setKbSize] = useState<{ chars: number; warnAt: number; warning: boolean } | null>(null);
   const [saved, setSaved] = useState(false);
   // 117 — A quién avisar cuando escala. Vive en la organización, no en el
@@ -72,7 +74,10 @@ export function AgentClient() {
       setAiMensaje(p.aiMensaje ?? null);
       setAvisos(p.avisos ?? { phone: null, name: null });
     }
-    if (kb) setEntries(kb.entries);
+    if (kb) {
+      setEntries(kb.entries);
+      setListaPreciosIds(kb.listaPreciosIds ?? []);
+    }
     if (size) setKbSize(size);
   }, [loadBrain]);
 
@@ -190,7 +195,7 @@ export function AgentClient() {
           <ProfileSection profile={profile} onSave={saveProfile} />
           <AvisoSection avisos={avisos} onSave={saveProfile} />
         </div>
-        <KbSection entries={entries} kbSize={kbSize} onChanged={() => void refetch()} />
+        <KbSection entries={entries} listaPreciosIds={listaPreciosIds} kbSize={kbSize} onChanged={() => void refetch()} />
       </div>
     </div>
   );
@@ -271,10 +276,12 @@ function ProfileSection({
 
 function KbSection({
   entries,
+  listaPreciosIds,
   kbSize,
   onChanged,
 }: {
   entries: KbEntry[];
+  listaPreciosIds: string[];
   kbSize: { chars: number; warnAt: number; warning: boolean } | null;
   onChanged: () => void;
 }) {
@@ -380,7 +387,14 @@ function KbSection({
                     <p className="mt-0.5 text-muted-foreground">{e.answer}</p>
                   </>
                 ) : (
-                  <p className="whitespace-pre-wrap text-muted-foreground">{e.content}</p>
+                  <>
+                    {listaPreciosIds.includes(e.id) && (
+                      <p className="mb-1 text-xs font-medium text-text-3">
+                        Generado por la lista de precios · se reemplaza en cada carga; se cambia desde Ajustes → Lista de precios
+                      </p>
+                    )}
+                    <p className="whitespace-pre-wrap text-muted-foreground">{e.content}</p>
+                  </>
                 )}
               </div>
               <Button

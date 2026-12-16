@@ -21,15 +21,17 @@ export function SettingsNav({
   instagram = false,
   messenger = false,
   tiktok = false,
+  listaPrecios = false,
 }: {
   agenda?: boolean;
   atribucion?: boolean;
   instagram?: boolean;
   messenger?: boolean;
   tiktok?: boolean;
+  listaPrecios?: boolean;
 }) {
   const pathname = usePathname();
-  const sections = settingsSections({ agenda, atribucion, instagram, messenger, tiktok });
+  const sections = settingsSections({ agenda, atribucion, instagram, messenger, tiktok, listaPrecios });
   return (
     <nav
       aria-label="Ajustes"

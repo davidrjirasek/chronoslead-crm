@@ -1836,3 +1836,51 @@ export const teamAudit = pgTable(
     index("team_audit_org_fecha_idx").on(t.organizationId, t.createdAt),
   ]
 );
+
+/* ============================================================
+ * 167 — La lista de precios semanal (solo con LISTA_PRECIOS=on)
+ * ============================================================ */
+
+/**
+ * Cada carga de la lista de precios: el Excel que subieron (sus bytes viven
+ * en `MEDIA_DIR/{organizationId}/{id}`), los parámetros con los que se calculó
+ * el guaraní y EL TEXTO EXACTO que leyó el agente desde ese momento.
+ *
+ * No se borra nunca: es la respuesta a «¿qué precio dio Blu el miércoles
+ * pasado?». Un «recálculo» (cambio de cotización o gastos sin Excel nuevo) es
+ * también una carga, con `origenId` apuntando a la carga del Excel que usó.
+ */
+export const listaPreciosCarga = pgTable(
+  "lista_precios_carga",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    tipo: text("tipo", { enum: ["excel", "recalculo"] }).notNull(),
+    /** La carga de Excel de la que salen los modelos (ella misma, si es de tipo excel). */
+    origenId: text("origen_id"),
+    fileName: text("file_name"),
+    fileSize: integer("file_size"),
+    /** Ruta relativa dentro de MEDIA_DIR; null en un recálculo. */
+    storagePath: text("storage_path"),
+    /** Fecha (YYYY-MM-DD) desde la que rige, tal como se le dice al agente. */
+    vigenteDesde: text("vigente_desde").notNull(),
+    /** Guaraníes por dólar, el interno que fija la administración. */
+    cotizacion: integer("cotizacion").notNull(),
+    gastosUsd: integer("gastos_usd").notNull(),
+    /** Los modelos leídos del Excel, ya agrupados por familia. */
+    modelos: jsonb("modelos").notNull(),
+    /** Los que estaban la semana anterior y esta no: el agente los da por agotados. */
+    agotados: jsonb("agotados").notNull(),
+    /** Altas, bajas y cambios respecto de la lista anterior, para el historial. */
+    resumen: jsonb("resumen").notNull(),
+    /** Los bloques de conocimiento generados, exactamente como los leyó el agente. */
+    bloques: jsonb("bloques").notNull(),
+    cargadoPorId: text("cargado_por_id").references(() => user.id, { onDelete: "set null" }),
+    /** Nombre o correo de quien cargó, al momento; sobrevive a su baja. */
+    cargadoPorEtiqueta: text("cargado_por_etiqueta").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("lista_precios_carga_org_fecha_idx").on(t.organizationId, t.createdAt)]
+);
