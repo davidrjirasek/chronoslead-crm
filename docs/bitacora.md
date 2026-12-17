@@ -3685,6 +3685,105 @@ tipea con el foco en el lugar equivocado queda «06/03/0001» y el botón no se
 habilita hasta corregirla. Humano no le pasa (elige con el calendario), pero
 conviene que el campo rechace años absurdos.
 
+### La agenda de Cerritos cambió de manos y de horario (2026-12-15/17)
+
+Mariel Díaz y Rodrigo Godoy se fueron de vacaciones **hasta nuevo aviso**, y el
+**Dr. Cristian Jara con la Lic. Lea** toman todas las entrevistas. Con eso se
+cae el motivo por el que esta agenda existía: el grado ya no decide quién
+atiende.
+
+**Un solo recurso, no dos.** Van juntos a la misma entrevista, así que son una
+sola agenda; cargados por separado el sistema ofrecería el doble de cupos y dos
+entrevistas distintas a la misma hora. El criterio quedó «todas las entrevistas
+de admisión, sin importar el grado, el curso ni el nivel».
+
+**Horario nuevo**: martes, miércoles y jueves de **08:00 a 11:50** (antes
+13:30–16:40). Duración y descanso no cambiaron —30 y 10—, así que salen seis
+turnos por día: 08:00, 08:40, 09:20, 10:00, 10:40 y 11:20.
+
+**Lo que no es obvio y costó encontrarlo:**
+
+- La baja de un recurso **no se puede deshacer desde el panel**: `DELETE` lo
+  desactiva, la lista solo muestra los activos, y para traerlos de vuelta hay
+  que cargarlos de nuevo. Por eso, antes de tocar nada, se guardó la
+  configuración entera —horarios, criterios, colores y avisos— en
+  `~/Documents/ChronosLead/clientes/colegio-cerritos/agenda-anterior-2026-12-15.json`,
+  fuera del repo porque lleva teléfonos. Ahí está también el número de Lea, que
+  vivía en los avisos de Mariel y se perdía con ella.
+- **Cambiar la agenda no alcanza.** El agente nombraba a los directores y
+  ruteaba por grado en sus instrucciones y en dos entradas del conocimiento. Sin
+  tocar eso, el sistema dejaba de rutear pero el agente seguía diciéndolo, que
+  es lo que ve la familia.
+- Los **bloqueos quedaron inservibles**: los catorce estaban dibujados de 13:30
+  a 16:40, el horario viejo. Con las entrevistas de mañana no tapaban nada y
+  enero quedaba abierto de par en par. Se rehicieron los del 24 y 31 de
+  diciembre sobre la mañana; **enero sigue abierto** a la espera del dueño.
+- El **receso del 11-dic al 31-may** que decía el conocimiento quedó sin efecto:
+  Cristian y Lea cubren. Mientras estuvo escrito, el conocimiento decía que no
+  había entrevistas y la agenda ofrecía 160 turnos.
+
+**El error del día, y la regla que deja.** Las cinco entrevistas de la tarde del
+15-dic se avisaron por WhatsApp y después se cancelaron usando la lista leída
+**antes** de avisar. En esos minutos el agente ya había reprogramado a dos de
+ellas para la mañana siguiente, y la cancelación les pegó a las citas nuevas. Se
+detectó al verificar y se repusieron en el horario que las familias habían
+elegido; nadie recibió aviso, porque las notificaciones de cita solo salen
+cuando agenda el agente, no cuando se toca desde el panel.
+
+> **La regla: cancelar PRIMERO, avisar después.** Entre el aviso y la
+> cancelación hay una ventana en la que el agente reagenda solo, y esa ventana
+> se cierra invirtiendo el orden. El 16-dic, con el bloqueo por la clausura de
+> los novenos, se hizo así y salió limpio.
+
+**Lo que hizo bien el agente**, que vale anotarlo: ofreció los horarios nuevos,
+a una familia que ya tenía cita le preguntó si la movía en vez de duplicarla, y
+cerró las dos reprogramaciones sin que interviniera nadie.
+
+**Lea Cousirat, usuaria** (17-dic). No existía en la cuenta: figuraba como
+destinataria de los avisos de la agenda, que no es lo mismo que tener acceso.
+Se creó con permiso de **atender** —bandeja, agenda y contactos— y se le generó
+el enlace de activación, que elige ella su contraseña. El correo quedó en
+borrador, sin enviar.
+
+### El 31% bajó a 1% (2026-12-17, cierre de la spec 163)
+
+La prueba que quedaba pendiente desde el 2-dic. El panel de plataforma muestra
+hoy, en Colegio Cerritos, **«1% · sobre todo prosa»** donde antes había 31%.
+Pedir el formato por la API en vez de con palabras era el arreglo correcto.
+
+Se vio de rebote, generando el enlace de Lea: estaba en la misma pantalla desde
+hacía días y nadie la había mirado. Las verificaciones que dependen de que
+alguien se acuerde de mirar, no ocurren.
+
+### ZA Climatización se cayó sin que nadie lo notara (2026-12-16)
+
+Zernio avisa **«needs reconnection — business app unopened for 14 days»** en el
++595 972 213 571. En coexistencia el número vive en el teléfono del cliente, y
+si la app WhatsApp Business no se abre cada tanto, Meta corta el vínculo: el
+agente deja de atender y los mensajes que entran no los contesta nadie.
+
+Dos cosas que deja: que la cuenta se cae **por no usarse**, no por un error
+nuestro, y que **nos enteramos de casualidad** — se encontró buscando otra cosa,
+la lista de números de los agentes. No hay nada que vigile eso hoy.
+
+**El mapa de números**, que se confunde solo porque son casi iguales:
+
+| Número | Cliente |
+|---|---|
+| 976 350 660 | Colegio Cerritos |
+| 974 944 755 | EDI Cerritos |
+| 973 213 572 | Castell Muebles |
+| 973 213 569 | Jerovia Ediciones |
+| 972 213 571 | ZA Climatización (el caído) |
+| 972 213 570 | Store Fit |
+| 972 268 352 | The Student Store |
+| 991 810 830 | Blulory |
+| 972 213 569 | ZA Group — **sin conectar**, trabado en LeadConnector |
+
+Ojo con dos: **972** 213 569 es ZA Group y **973** 213 569 es Jerovia. Y el
+**972 213 572** que aparece en los briefs no es el agente de nadie: es el
+teléfono de derivación a Gabriela González, a un dígito del agente de Castell.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -3788,9 +3887,17 @@ conviene que el campo rechace años absurdos.
 - **El ticket de ZA Group con HighLevel**, que tiene que abrir Dan desde su
   panel de agencia. Es lo único que puede liberar el +595 972 213 569; no
   depende de nosotros (ver la entrada del 5-dic)
-- **Mirar si el 31% de Castell bajó.** Es la única prueba de que la spec 163
-  sirvió: el desglose del panel tiene que mostrar `tiradoPorFormato` cerca de
-  cero. Se iba a mirar el 3-dic y **no se miró**; al 5-dic sigue sin respuesta
+- ~~**Mirar si el 31% de Castell bajó**~~ — **HECHO** el 17-dic: el panel
+  marca **1%** en Colegio Cerritos. La 163 sirvió (ver la entrada del 17-dic)
+- **Enero en la agenda de Cerritos**: sigue ABIERTO a entrevistas. Los bloqueos
+  viejos apuntaban al horario de la tarde y dejaron de tapar; falta que el dueño
+  diga si enero se atiende o se cierra
+- **ZA Climatización está caído** (+595 972 213 571): hay que abrir la app
+  WhatsApp Business en el teléfono del cliente y después reconectar en Zernio.
+  Mientras tanto su agente no atiende
+- **Nada vigila que un número se caiga.** ZA Climatización estuvo caído días y
+  se descubrió de casualidad. Un chequeo del estado de las cuentas de Zernio
+  que avise al operador es barato y evita que un cliente esté mudo sin saberlo
 - **Las tipografías dependen de Google en el build.** `src/app/layout.tsx`
   importa de `next/font/google`, que las descarga al construir; un hipo de sus
   servidores tumba el despliegue con un error que parece de código. Ya pasó
