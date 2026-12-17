@@ -3784,6 +3784,91 @@ Ojo con dos: **972** 213 569 es ZA Group y **973** 213 569 es Jerovia. Y el
 **972 213 572** que aparece en los briefs no es el agente de nadie: es el
 teléfono de derivación a Gabriela González, a un dígito del agente de Castell.
 
+### Jerovia cambia de primer flanco, y la regla de rangos (2026-12-17)
+
+Las citas y las derivaciones de Jerovia Ediciones iban al **Director
+Editorial**, Cristian Jara —que es también director general de Colegio
+Cerritos, y eso no es un cruce de cuentas: son dos cargos de la misma
+persona—. Pasan a **Nery Giménez, asesor educativo**, que queda de primer
+flanco para todo: derivaciones, pedidos de visita, condiciones comerciales,
+medios y plazos de pago. Si un caso necesita al Director Editorial, lo
+resuelve Nery con él internamente; el agente ya no deriva a Cristian.
+
+**Cambiar el destinatario no alcanzaba.** Siete textos de cara al cliente
+decían que la asesoría es «con nuestro Director Editorial»: el guion del
+embudo, el de «quiero conocer más», el de las visitas y cuatro más. Ahora
+dicen «nuestro asesor educativo». Quedaron a propósito dos menciones: la regla
+de que al cliente se le dice el cargo y no el nombre, y la ficha del equipo,
+donde Cristian **sigue siendo** Director Editorial.
+
+**Los dos avisos al equipo no van por el mismo camino, y nadie lo había
+decidido:**
+
+| Aviso | A quién llega |
+|---|---|
+| **Cita** | al número de la cuenta **+** los cargados en esa agenda |
+| **Derivación** | **solo** al número de la cuenta |
+
+Por eso en Cerritos a Samantha le llega todo: ella **es** el número de la
+cuenta. Cristian y Lea reciben solo los avisos de cita, por la agenda por
+persona. En Jerovia hubo que encender esa agenda —con un solo recurso, así
+que la capacidad no cambia— para que Cristian siguiera enterándose de las
+citas. De las derivaciones no se entera: el producto admite un solo número.
+Eso es la **spec 168**, escrita hoy y sin construir.
+
+**La regla de rangos, que costó una corrección.** Crear a Nery como
+administrador desde el panel del cliente falla: *«No podés nombrar a alguien
+de tu mismo rango o superior»*. Es deliberado —un administrador que pudiera
+nombrar administradores esquivaría la regla fabricándose un par—. Lo que yo
+presenté mal fue la salida: dije que el camino limpio era pedírselo al
+propietario, cuando **el panel de plataforma es el mecanismo normal** y es
+exactamente así como están creados los cinco administradores de la agencia en
+los nueve clientes. El dueño lo marcó: «ya lo hicimos varias veces en todas
+las cuentas».
+
+> **Y su idea resolvió el otro problema.** «Sumar soporte» crea al usuario con
+> el correo como nombre —por eso los cinco de la agencia figuran como
+> correos—. Dando de baja la membresía primero, **la persona no se borra**:
+> al volver a sumarlo reusa el usuario que ya existe y conserva el nombre.
+> Receta: crear con el nombre bien desde el panel del cliente, dar de baja,
+> sumar desde plataforma. Queda «Nery Giménez · admin», no un correo.
+
+**Qué pasó con lo agendado.** Nada: Jerovia no tenía ninguna asesoría futura,
+así que el switch no dejó a nadie colgado. Cerritos fue distinto porque ahí
+había cinco en el día.
+
+**Lo que el agente ya hace solo, y se vio en vivo:** mandó el **Catálogo 2027**
+(PDF de 10,6 MB) a una consulta sin que interviniera nadie. La spec 166 está
+viva desde el 11-dic.
+
+### El agente no se queda mudo, pero la conversación sí (2026-12-17)
+
+El dueño propuso que la IA se reactive sola a las tres horas de una derivación,
+«para que nunca se quede mudo ningún chat». La premisa no era exacta y vale
+dejarlo escrito, porque la regla es suya y de hace un mes (spec 112):
+
+**El agente solo se calla cuando una persona contestó de verdad**
+(`manual_reply`). En los otros cuatro motivos —el cliente pidió un humano, el
+agente escaló, falló el proveedor, se cerró la ventana— la conversación queda
+marcada y el agente sigue disponible. Medido en Jerovia: cinco conversaciones
+marcadas, **las cinco con la IA encendida**.
+
+Por eso reactivar a las tres horas ataca el caso equivocado: el único donde
+calla es aquel donde hay una voz humana, y despertarlo ahí mete al agente en
+medio de una negociación —Nery acordando una condición y el agente
+contestando con el precio de lista—.
+
+**El problema real es otro: la conversación queda tomada y nadie vuelve.**
+Marta Sánchez, de la Escuela Familia de Nazaret, pidió la visita y avisó que
+el 15-dic era el último día antes de cerrar hasta febrero. La conversación
+quedó tomada el 14 y sin movimiento. Se salvó **fuera del sistema**: Nery la
+contactó y llegó a tiempo. Si hubiera dependido del panel, se perdía la fecha.
+
+Lo que haría, y que el dueño decidió NO construir por ahora: recordatorio al
+equipo —no al cliente— cuando una conversación tomada recibe un mensaje nuevo
+y nadie contesta en una hora; y reactivación solo con condiciones y apagada
+por defecto. Queda anotado por si el caso vuelve.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -3892,9 +3977,9 @@ teléfono de derivación a Gabriela González, a un dígito del agente de Castel
 - **Enero en la agenda de Cerritos**: sigue ABIERTO a entrevistas. Los bloqueos
   viejos apuntaban al horario de la tarde y dejaron de tapar; falta que el dueño
   diga si enero se atiende o se cierra
-- **ZA Climatización está caído** (+595 972 213 571): hay que abrir la app
-  WhatsApp Business en el teléfono del cliente y después reconectar en Zernio.
-  Mientras tanto su agente no atiende
+- ~~**ZA Climatización está caído**~~ — **RECONECTADO** el 17-dic. Verificado
+  en Zernio: el +595 972 213 571 figura `Connected` y no queda ninguna cuenta
+  con aviso. Lo resolvió el cliente abriendo la app
 - **Nada vigila que un número se caiga.** ZA Climatización estuvo caído días y
   se descubrió de casualidad. Un chequeo del estado de las cuentas de Zernio
   que avise al operador es barato y evita que un cliente esté mudo sin saberlo
