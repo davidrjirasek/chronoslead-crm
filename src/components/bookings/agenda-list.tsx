@@ -6,7 +6,14 @@ import { bookingSegments, hhmm, longDayLabel, spanLabel, type DateRange } from "
 import { cn } from "@/lib/utils";
 import { resourceColorClass } from "@/lib/resource-colors";
 import { EmptyState } from "@/components/ui/empty-state";
-import { STATUS_LABEL, bookingTitle, bookingTone, hasDeliveryIssue, type Booking } from "./booking-look";
+import {
+  STATUS_LABEL,
+  bookingTitle,
+  bookingTone,
+  etiquetaDeOrigen,
+  hasDeliveryIssue,
+  type Booking,
+} from "./booking-look";
 
 /**
  * 215 — La Lista: las citas del rango, agrupadas por día, como la «Agenda» de
@@ -126,7 +133,7 @@ export function AgendaList({
                     <span className="block truncate text-xs text-text-3">
                       {b.kind === "block"
                         ? `Bloqueo · ${b.durationMinutes} min`
-                        : `${b.durationMinutes} min · ${b.source === "ai" ? "Agendó la IA" : "Manual"}${b.isTest ? " · Prueba" : ""}`}
+                        : `${b.durationMinutes} min · ${etiquetaDeOrigen(b.source)}${b.isTest ? " · Prueba" : ""}`}
                     </span>
                   </span>
                   {hasDeliveryIssue(b) && (

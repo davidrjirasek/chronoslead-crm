@@ -96,7 +96,7 @@ const FRESH_ALTERNATIVES = 3;
 export async function createSessionBooking(input: {
   organizationId: string;
   startUtc: string;
-  source: "manual" | "ai";
+  source: "manual" | "ai" | "landing";
   /** Obligatoria en el camino conversacional; de ella sale el contacto. */
   conversationId?: string | null;
   /** Camino manual del operador. */
@@ -245,7 +245,7 @@ export async function createSessionBooking(input: {
           id: newId("booking"),
           organizationId: input.organizationId,
           kind: "session",
-          source: input.source === "ai" ? "ai" : "manual",
+          source: input.source,
           contactId,
           conversationId: input.conversationId ?? null,
           leadId: leadRows[0]?.id ?? null,
@@ -303,7 +303,9 @@ export async function createSessionBooking(input: {
   await advanceLeadStage(
     input.organizationId,
     contactId,
-    input.source === "ai" ? "bot" : "dueno"
+    // La landing no es «el dueño»: la movió la propia familia, igual que el
+    // formulario de leads, que también anota «sistema».
+    input.source === "ai" ? "bot" : input.source === "landing" ? "sistema" : "dueno"
   ).catch((err) => {
     console.warn(`[agenda] avance de etapa falló: ${err}`);
   });
@@ -913,7 +915,7 @@ async function getContactName(
 async function advanceLeadStage(
   organizationId: string,
   contactId: string,
-  source: "bot" | "dueno"
+  source: "bot" | "dueno" | "sistema"
 ): Promise<void> {
   const db = getDb();
   const leads = await db
