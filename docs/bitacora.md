@@ -4037,8 +4037,10 @@ Chusco's Hotel y Spa de Mascotas») y el normalizador ahora la reconoce en el
 entrante y en el eco, y la guarda como `media_asset` de tipo `location` ya
 disponible: la bandeja la dibuja con la tarjeta de siempre (nombre, dirección,
 «abrir mapa»). Sin coordenadas, entra con el nombre solo. Siete tests nuevos.
-**Pendiente:** desplegar (Blulory y multicliente), y la verificación en vivo
-con la primera ubicación real que llegue. El agente sigue viendo «una
+**Desplegado el 18-dic a la noche** en Blulory (`ddf8bbb`, con OK del dueño,
+después del deploy de la 170 para no encolar dos builds) y en la plataforma.
+**Pendiente:** la verificación en vivo con la primera ubicación real que
+llegue a Blulory. El agente sigue viendo «una
 ubicación» sin el nombre; si hace falta más, es otra spec.
 
 También el 18-dic, Blulory: conocimiento de baterías (grafeno en motos de
