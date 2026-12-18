@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   enZona,
   etiquetaDeDia,
+  etiquetaDeMes,
+  grillaDelMes,
+  mesesConTurnos,
   porDia,
   validarAgendamiento,
 } from "@/lib/bookings/agendar-publico";
@@ -146,5 +149,40 @@ describe("validarAgendamiento", () => {
     const r = validarAgendamiento({ ...completo, nombre: "" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/nombre/i);
+  });
+});
+
+describe("el calendario de mes", () => {
+  it("lista los meses que tienen turnos, sin repetir y en orden", () => {
+    expect(
+      mesesConTurnos([{ dia: "2026-12-22" }, { dia: "2026-12-23" }, { dia: "2027-01-05" }])
+    ).toEqual(["2026-12", "2027-01"]);
+  });
+
+  it("arma el mes de lunes a domingo, con los vecinos vacíos", () => {
+    // El 1 de diciembre de 2026 cae martes: la primera celda de la grilla
+    // tiene que estar vacía, no traer el 30 de noviembre.
+    const filas = grillaDelMes("2026-12");
+    expect(filas[0]![0]).toBeNull();
+    expect(filas[0]![1]).toBe("2026-12-01");
+    expect(filas.flat().filter(Boolean)).toHaveLength(31);
+    expect(filas.every((f) => f.length === 7)).toBe(true);
+  });
+
+  it("un mes que arranca lunes no deja celdas vacías adelante", () => {
+    // 1 de marzo de 2027 es lunes.
+    expect(grillaDelMes("2027-03")[0]![0]).toBe("2027-03-01");
+  });
+
+  it("febrero de un año común tiene 28", () => {
+    expect(grillaDelMes("2027-02").flat().filter(Boolean)).toHaveLength(28);
+  });
+
+  it("el encabezado se lee en castellano y sin día", () => {
+    expect(etiquetaDeMes("2026-12")).toBe("Diciembre de 2026");
+  });
+
+  it("un mes ilegible no revienta la pantalla", () => {
+    expect(grillaDelMes("diciembre")).toEqual([]);
   });
 });

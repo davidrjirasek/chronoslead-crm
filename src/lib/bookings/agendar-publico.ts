@@ -160,3 +160,67 @@ export function validarAgendamiento(bruto: {
     },
   };
 }
+
+/**
+ * 170 — El calendario de mes, como el que usan Calendly y Go High Level.
+ *
+ * La tira de días que tuvo la primera versión funcionaba con pocos días y
+ * fallaba justo en el caso real: Cerritos abre tres días por semana durante
+ * seis semanas, o sea veinticuatro. Arrastrando no se ve la forma del mes, y
+ * la pregunta que la familia tiene en la cabeza no es «¿qué horarios hay?»
+ * sino «¿cuándo puedo ir?».
+ */
+
+/** `2026-12` — el mes al que pertenece un día. */
+export function mesDe(dia: string): string {
+  return dia.slice(0, 7);
+}
+
+/** Los meses que tienen al menos un turno, en orden. */
+export function mesesConTurnos(dias: readonly { dia: string }[]): string[] {
+  const vistos: string[] = [];
+  for (const d of dias) {
+    const m = mesDe(d.dia);
+    if (!vistos.includes(m)) vistos.push(m);
+  }
+  return vistos;
+}
+
+/** «Diciembre de 2026», para el encabezado del calendario. */
+export function etiquetaDeMes(mes: string): string {
+  const d = new Date(`${mes}-01T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return mes;
+  const texto = new Intl.DateTimeFormat("es-PY", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(d);
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/**
+ * La grilla del mes: seis filas de siete, de lunes a domingo, con los días de
+ * los meses vecinos en `null` para que no se puedan tocar.
+ *
+ * Se arma acá y no con `monthWeeks` del calendario del operador porque aquella
+ * devuelve el rango visible de UNA vista con su propia semana; esta necesita
+ * exactamente el mes pedido y nada más.
+ */
+export function grillaDelMes(mes: string): (string | null)[][] {
+  const [anio, m] = mes.split("-").map(Number);
+  if (!anio || !m) return [];
+  const primero = new Date(Date.UTC(anio, m - 1, 1));
+  const diasDelMes = new Date(Date.UTC(anio, m, 0)).getUTCDate();
+  // getUTCDay: 0 es domingo. La semana se muestra de lunes a domingo.
+  const desplazamiento = (primero.getUTCDay() + 6) % 7;
+
+  const celdas: (string | null)[] = Array(desplazamiento).fill(null);
+  for (let d = 1; d <= diasDelMes; d++) {
+    celdas.push(`${mes}-${String(d).padStart(2, "0")}`);
+  }
+  while (celdas.length % 7 !== 0) celdas.push(null);
+
+  const filas: (string | null)[][] = [];
+  for (let i = 0; i < celdas.length; i += 7) filas.push(celdas.slice(i, i + 7));
+  return filas;
+}

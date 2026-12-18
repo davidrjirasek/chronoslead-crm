@@ -1,10 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { DiaConHorarios } from "@/lib/bookings/agendar-publico";
+import {
+  etiquetaDeMes,
+  grillaDelMes,
+  mesDe,
+  mesesConTurnos,
+  type DiaConHorarios,
+} from "@/lib/bookings/agendar-publico";
 import { agendarAction, type EstadoDeAgenda } from "./actions";
 
 /**
@@ -44,8 +50,22 @@ const inicial: EstadoDeAgenda = { paso: "formulario", error: null };
 export function AgendarForm({ dias }: { dias: DiaConHorarios[] }) {
   const [estado, action, pending] = useActionState(agendarAction, inicial);
   const [acepto, setAcepto] = useState(false);
+  const casilla = useRef<HTMLInputElement>(null);
+
+  /**
+   * Un clic hecho ANTES de que la página termine de cargar no llega a React:
+   * el navegador marca la casilla y el manejador todavía no existe, así que
+   * quedaba marcada con el calendario apagado. En el celular, con la red
+   * lenta, es lo que pasa casi siempre: la persona toca lo primero que ve.
+   *
+   * Al montar se lee el estado REAL de la casilla y se adopta.
+   */
+  useEffect(() => {
+    if (casilla.current?.checked) setAcepto(true);
+  }, []);
   const [elegido, setElegido] = useState<string | null>(null);
   const [diaAbierto, setDiaAbierto] = useState<string | null>(dias[0]?.dia ?? null);
+  const [mes, setMes] = useState<string>(dias[0] ? mesDe(dias[0].dia) : "");
 
   // Si el hueco se ocupó mientras completaba, el servidor devuelve la lista
   // nueva: se usa esa, no la que se pintó al cargar la página.
@@ -80,6 +100,16 @@ export function AgendarForm({ dias }: { dias: DiaConHorarios[] }) {
   }
 
   const dia = disponibles.find((d) => d.dia === diaAbierto) ?? disponibles[0]!;
+  const conTurnos = new Set(disponibles.map((d) => d.dia));
+  const meses = mesesConTurnos(disponibles);
+  const mesActual = mes && meses.includes(mes) ? mes : (meses[0] ?? mesDe(dia.dia));
+  const indiceDeMes = meses.indexOf(mesActual);
+
+  /** Solo entre meses QUE TIENEN turnos: pasar por meses vacíos es ruido. */
+  function irAlMes(dir: 1 | -1) {
+    const siguiente = meses[indiceDeMes + dir];
+    if (siguiente) setMes(siguiente);
+  }
 
   return (
     <form action={action} className="space-y-6">
@@ -94,9 +124,12 @@ export function AgendarForm({ dias }: { dias: DiaConHorarios[] }) {
         </p>
         <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm">
           <input
+            ref={casilla}
             type="checkbox"
             name="confirmaPresencia"
-            checked={acepto}
+            // Sin control de React a propósito: así un clic temprano no se
+            // pierde. El estado lo sigue el `onChange` y, al montar, el efecto.
+            defaultChecked={false}
             onChange={(e) => setAcepto(e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0"
           />
@@ -107,46 +140,103 @@ export function AgendarForm({ dias }: { dias: DiaConHorarios[] }) {
         </label>
       </section>
 
-      {/* Paso 2 — el calendario. Deshabilitado hasta aceptar. */}
-      {/* Apagado hasta aceptar. `inert` y no `aria-disabled`: una sección no
-          admite ese atributo, y además `inert` lo saca también del teclado y
-          del lector de pantalla, que es lo que de verdad se quiere. */}
+      {/* Paso 2 — el calendario del mes, como el de Calendly o Go High Level:
+          la familia no pregunta «¿qué horarios hay?» sino «¿cuándo puedo ir?»,
+          y eso se contesta viendo el mes entero. La primera versión fue una
+          tira de días y se arrastraba: con tres días por semana durante seis
+          semanas son veinticuatro, y la forma del mes no se veía. */}
       <section inert={!acepto} className={acepto ? "" : "opacity-40"}>
-        <h2 className="mb-2 text-[15px] font-bold">Elegí el día y la hora</h2>
+        <h2 className="mb-3 text-[15px] font-bold">Elegí el día y la hora</h2>
 
-        <div className="flex gap-2 overflow-x-auto pb-2">
-          {disponibles.map((d) => (
-            <button
-              key={d.dia}
-              type="button"
-              onClick={() => {
-                setDiaAbierto(d.dia);
-                setElegido(null);
-              }}
-              className={`shrink-0 rounded-md border px-3 py-2 text-sm ${
-                d.dia === dia.dia ? "border-brand bg-brand-soft font-medium" : ""
-              }`}
-            >
-              {d.etiqueta}
-            </button>
-          ))}
-        </div>
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <button
+                type="button"
+                aria-label="Mes anterior"
+                disabled={indiceDeMes <= 0}
+                onClick={() => irAlMes(-1)}
+                className="rounded-md border px-2 py-1 text-sm disabled:opacity-30"
+              >
+                ‹
+              </button>
+              <span className="text-sm font-medium">{etiquetaDeMes(mesActual)}</span>
+              <button
+                type="button"
+                aria-label="Mes siguiente"
+                disabled={indiceDeMes >= meses.length - 1}
+                onClick={() => irAlMes(1)}
+                className="rounded-md border px-2 py-1 text-sm disabled:opacity-30"
+              >
+                ›
+              </button>
+            </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {dia.horarios.map((h) => (
-            <button
-              key={h.startUtc}
-              type="button"
-              onClick={() => setElegido(h.startUtc)}
-              className={`rounded-md border px-2 py-2 text-sm tabular-nums ${
-                elegido === h.startUtc
-                  ? "border-brand bg-brand-soft font-medium"
-                  : ""
-              }`}
-            >
-              {h.hora}
-            </button>
-          ))}
+            <table className="w-full table-fixed border-separate border-spacing-1 text-center text-sm">
+              <thead>
+                <tr className="text-xs text-text-3">
+                  {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
+                    <th key={i} scope="col" className="font-normal">
+                      {d}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {grillaDelMes(mesActual).map((fila, i) => (
+                  <tr key={i}>
+                    {fila.map((celda, j) => {
+                      const libre = celda ? conTurnos.has(celda) : false;
+                      return (
+                        <td key={j}>
+                          {celda && (
+                            <button
+                              type="button"
+                              disabled={!libre}
+                              aria-current={celda === dia.dia ? "date" : undefined}
+                              onClick={() => {
+                                setDiaAbierto(celda);
+                                setElegido(null);
+                              }}
+                              className={`aspect-square w-full rounded-full text-sm tabular-nums ${
+                                celda === dia.dia
+                                  ? "bg-brand font-semibold text-white"
+                                  : libre
+                                    ? "bg-brand-soft font-medium hover:brightness-95"
+                                    : "text-text-3 opacity-40"
+                              }`}
+                            >
+                              {Number(celda.slice(-2))}
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm font-medium">{dia.etiqueta}</p>
+            <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-1">
+              {dia.horarios.map((h) => (
+                <button
+                  key={h.startUtc}
+                  type="button"
+                  onClick={() => setElegido(h.startUtc)}
+                  className={`rounded-md border px-2 py-2 text-sm tabular-nums ${
+                    elegido === h.startUtc
+                      ? "border-brand bg-brand-soft font-medium"
+                      : ""
+                  }`}
+                >
+                  {h.hora}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <input type="hidden" name="startUtc" value={elegido ?? ""} />
       </section>
