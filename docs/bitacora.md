@@ -4044,6 +4044,63 @@ ubicación» sin el nombre; si hace falta más, es otra spec.
 También el 18-dic, Blulory: conocimiento de baterías (grafeno en motos de
 Asunción, litio en bicis y scooters, ZL9 de litio solo en São Paulo a R$
 7.500 / 7.200) cargado y corregido con las tres aclaraciones del admin.
+### La landing ya agenda sola (2026-12-18, noche, spec 170)
+
+Desplegado y andando: **colegio-cerritos.chronoslead.com/agendar**, commit
+`39f2b89`. Los cuatro pasos del pop-up que tenían en Go High Level —
+advertencia con la casilla, calendario, formulario, confirmación— sin login y
+en el subdominio del cliente.
+
+La prueba de que lee la agenda de verdad y no una copia: en diciembre solo
+quedan disponibles el 22, 23, 29 y 30, el martes 22 ofrece cinco horarios
+—los que sobran de las cinco entrevistas ya agendadas esa mañana— y la flecha
+hacia atrás está deshabilitada porque no hay nada antes.
+
+**La casilla se comprueba dos veces, y la segunda es la que vale.** Se probó
+quitando el `inert` y habilitando el botón desde las herramientas del
+navegador, que es lo que haría cualquiera con dos minutos: el servidor la
+rechazó. El costo de que entrara sin esa confirmación no es un dato mal
+cargado, son dos personas esperando y un turno quemado.
+
+**Tres cosas que solo aparecieron al mirarlo:**
+
+- **La tira de días estaba mal pensada y lo vio el dueño.** La primera versión
+  empujaba los días de costado; con tres días por semana durante seis semanas
+  son veinticuatro, y arrastrando no se ve la forma del mes. La familia no
+  pregunta «¿qué horarios hay?» sino **«¿cuándo puedo ir?»**, y eso se contesta
+  con el mes entero a la vista. Ahora es el formato de Calendly, que además es
+  el que esa familia ya conocía.
+- **Un clic antes de que la página termine de cargar se perdía.** La casilla
+  quedaba marcada y el calendario apagado, sin explicación. En el celular con
+  mala señal es lo que pasa casi siempre: la persona toca lo primero que ve. Se
+  arregló leyendo al montar el estado REAL de la casilla. Es pariente del
+  pendiente viejo de los campos controlados en el login, pero ahí casi no se
+  nota y acá iba a doler.
+- **Mostraba «ChronosLead»** en vez del nombre del colegio, porque
+  `getBranding` devuelve la marca blanca mientras el cliente no cargue la suya.
+  Una familia que entra por la landing del colegio no tiene por qué leer el
+  nombre de nuestro producto.
+
+**Un origen nuevo: `landing`**, distinto de `manual`. No la cargó nadie del
+equipo, la cargó la familia, y distinguirlas es lo que después deja medir por
+dónde entra cada entrevista. El motor pisaba el valor y guardaba `manual`; se
+arregló, y en Citas una cita así dice «Agendó la familia».
+
+**Lo que NO hubo que construir, que es la mitad del valor.** En GHL armaron un
+flujo para que el formulario y el agente no agendaran encima, porque eran dos
+calendarios. Acá la página escribe en la misma agenda que usa el agente:
+superponerse es imposible y no hay sincronización que mantener.
+
+> **La trampa del entorno, otra vez.** Correr `pnpm build` y después levantar
+> el servidor de desarrollo sobre la misma carpeta `.next` deja la hoja de
+> estilos en 404: la página sale sin estilos y parece un error de código. Está
+> avisado en CLAUDE.md desde hace meses y se hizo igual. Se arregla borrando
+> `.next` antes de levantar el servidor. Lo descubrió el dueño mirando en
+> Safari, no yo.
+
+**Falta** enganchar el botón «Agendar entrevista» de la landing —que vive en
+el Cloudflare de la agencia— a esa dirección. La página funciona igual
+mandando el enlace.
 
 ### Pendiente
 
@@ -4153,9 +4210,14 @@ Asunción, litio en bicis y scooters, ZL9 de litio solo en São Paulo a R$
 - ~~**Enero en la agenda de Cerritos**~~ — **RESUELTO** el 18-dic: enero abierto
   entero, el ciclo cierra el jueves 28, y febrero y marzo quedaron bloqueados.
   Si sobran lugares se destapan los días que quieran (ver la entrada del 18-dic)
-- **La landing pública de admisiones de Cerritos**: pop-up con advertencia,
-  calendario, formulario y confirmación, escribiendo en la misma agenda que usa
-  el agente. Spec pendiente de escribir
+- ~~**La landing pública de admisiones de Cerritos**~~ — **HECHA** y desplegada
+  el 18-dic (spec 170). Falta engancharle el botón de la landing, que vive en
+  el Cloudflare de la agencia
+- **Dos sesiones en la misma carpeta se pisan.** El 18-dic una sesión que
+  trabajaba en Blulory dejó el árbol en otra rama con un commit encima, y un
+  commit de bitácora arrastró una entrada ajena sin terminar. No se perdió
+  nada, pero mientras se comparta la carpeta va a repetirse: cada sesión en
+  paralelo debería tener su propia copia del repositorio
 - **El panel se puede incrustar en cualquier sitio**: falta `X-Frame-Options` /
   `frame-ancestors`. Clickjacking sobre una sesión abierta. Al cerrarlo, dejar
   la página pública de agendar como excepción
