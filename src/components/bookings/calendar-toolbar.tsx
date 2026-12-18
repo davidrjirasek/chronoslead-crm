@@ -39,6 +39,7 @@ export function CalendarToolbar({
   onView,
   onListRange,
   onBlock,
+  onAgendar,
 }: {
   view: CalendarView;
   anchor: string;
@@ -51,6 +52,8 @@ export function CalendarToolbar({
   onView: (view: CalendarView) => void;
   onListRange: (from: string, to: string) => void;
   onBlock: () => void;
+  /** 169 — Cargar a mano una cita que llegó por fuera del CRM. */
+  onAgendar: () => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
 
@@ -150,9 +153,16 @@ export function CalendarToolbar({
             </button>
           ))}
         </div>
-        <Button size="sm" onClick={onBlock} aria-label="Bloquear horario">
+        <Button variant="outline" size="sm" onClick={onBlock} aria-label="Bloquear horario">
           <Plus className="h-4 w-4" />
           <span className="hidden sm:inline">Bloquear horario</span>
+        </Button>
+        {/* 169 — El botón que faltaba: hasta acá, quien buscaba agendar solo
+            encontraba el bloqueo. Va primero porque es lo que se hace a
+            diario; bloquear es la excepción. */}
+        <Button size="sm" onClick={onAgendar} aria-label="Agendar cita">
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">Agendar cita</span>
         </Button>
       </div>
     </header>
