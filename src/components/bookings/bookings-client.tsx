@@ -31,6 +31,7 @@ import { resourceColorClass } from "@/lib/resource-colors";
 import { AgendaList } from "./agenda-list";
 import { BlockDialog } from "./block-dialog";
 import { BookingDrawer, type ActResult } from "./booking-drawer";
+import { CitaDialog } from "./cita-dialog";
 import type { Booking } from "./booking-look";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { MonthGrid } from "./month-grid";
@@ -105,6 +106,8 @@ export function BookingsClient({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<Booking | null>(null);
   const [blockDraft, setBlockDraft] = useState<{ day: string; time: string } | null>(null);
+  /** 169 — Cargar a mano una cita que llegó por fuera del CRM. */
+  const [citaDraft, setCitaDraft] = useState<{ day: string; time: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState<number | null>(null);
   const [recursos, setRecursos] = useState<RecursoDeCalendario[]>([]);
@@ -285,20 +288,32 @@ export function BookingsClient({
     setView("dia");
   }
 
+  /**
+   * 169 — Agendar a mano: en el hueco tocado o, desde la barra, en el primer
+   * horario razonable. Misma cuenta que el bloqueo, porque es el mismo gesto.
+   */
+  function openCita(day?: string, time?: string) {
+    setSelectedId(null);
+    setBlockDraft(null);
+    setCitaDraft(day && time ? { day, time } : proximoHueco());
+  }
+
   /** Bloquear: en el hueco tocado o, desde la barra, en la próxima media hora. */
   function openBlock(day?: string, time?: string) {
     setSelectedId(null);
-    if (day && time) {
-      setBlockDraft({ day, time });
-      return;
-    }
+    setCitaDraft(null);
+    setBlockDraft(day && time ? { day, time } : proximoHueco());
+  }
+
+  /** El primer horario que tiene sentido proponer: hoy si está a la vista. */
+  function proximoHueco(): { day: string; time: string } {
     const base =
       today && range && today >= range.from && today <= range.to ? today : (range?.from ?? anchor);
     let start = workingBands(weeklyHours, base)[0]?.startMin ?? 9 * 60;
     if (base === today) {
       start = Math.min(23 * 60 + 30, Math.max(start, Math.ceil((nowMinutes + 1) / 30) * 30));
     }
-    setBlockDraft({ day: base, time: hhmm(start) });
+    return { day: base, time: hhmm(start) };
   }
 
   async function act(b: Booking, body: Record<string, unknown>): Promise<ActResult> {
@@ -344,6 +359,7 @@ export function BookingsClient({
         onView={changeView}
         onListRange={changeListRange}
         onBlock={() => openBlock()}
+        onAgendar={() => openCita()}
       />
 
       {/* En escritorio ancho el panel de la cita EMPUJA el calendario en vez
@@ -445,7 +461,7 @@ export function BookingsClient({
                 selectedId={selectedId}
                 ready={ready}
                 onSelect={select}
-                onEmptySlot={(day, time) => openBlock(day, time)}
+                onEmptySlot={(day, time) => openCita(day, time)}
                 onOpenDay={openDay}
                 recursos={recursos}
               />
@@ -486,6 +502,22 @@ export function BookingsClient({
           />
         )}
       </div>
+
+      {citaDraft && (
+        <CitaDialog
+          initialDay={citaDraft.day}
+          initialTime={citaDraft.time}
+          timezone={timezone}
+          recursos={recursos}
+          recursoFiltro={recursoFiltro}
+          onCancel={() => setCitaDraft(null)}
+          onCreated={(day) => {
+            setCitaDraft(null);
+            reveal(day);
+            void reload();
+          }}
+        />
+      )}
 
       {blockDraft && (
         <BlockDialog
