@@ -60,3 +60,16 @@ export function canRetrySync(b: Booking): boolean {
 export function hasDeliveryIssue(b: Booking): boolean {
   return canRetrySync(b);
 }
+
+/**
+ * 170 — De dónde salió la cita, en una palabra.
+ *
+ * «Manual» dejó de alcanzar cuando la familia pudo agendar sola desde la
+ * landing: ahí no la cargó nadie del equipo. Distinguirlas es lo que después
+ * deja medir por dónde entra cada entrevista.
+ */
+export function etiquetaDeOrigen(source: Booking["source"]): string {
+  if (source === "ai") return "Agendó la IA";
+  if (source === "landing") return "Agendó la familia";
+  return "Manual";
+}

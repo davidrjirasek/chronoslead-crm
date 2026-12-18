@@ -1081,7 +1081,12 @@ export const booking = pgTable(
     })
       .notNull()
       .default("agendada"),
-    source: text("source", { enum: ["manual", "ai"] })
+    /**
+     * 170 — `landing` es la familia agendando sola desde la página pública.
+     * Se distingue de `manual` —la cargó alguien del equipo— para poder medir
+     * en Resultados por dónde entra cada entrevista.
+     */
+    source: text("source", { enum: ["manual", "ai", "landing"] })
       .notNull()
       .default("manual"),
     contactId: text("contact_id").references(() => contact.id, {
