@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BSUID_PREFIX } from "@/server/inbox/identity";
 import {
   estadoZernioWhatsapp,
+  mediaDeZernio,
   normalizeZernioWhatsappEcho,
   normalizeZernioWhatsappInbound,
 } from "@/server/whatsapp/zernio-ingest";
@@ -386,5 +387,66 @@ describe("139 · el acuse se busca por los DOS ids", () => {
         saliente("cloud_api", { event: "message.read", message: { id: undefined } })
       )
     ).toBeNull();
+  });
+});
+
+describe("168 · la ubicación que manda el cliente por WhatsApp", () => {
+  // La forma real, leída del inbox de Zernio el 18-dic-2026 (Blulory): el
+  // texto trae un pin con el nombre y `metadata.location` trae el resto.
+  const LOCATION = {
+    name: "Chusco's Hotel y Spa de Mascotas",
+    address: "Capitán Aveiro 127, Mariano Roque Alonso, 2040, Central, PY",
+    latitude: -25.21243038,
+    longitude: -57.52417187,
+  };
+
+  it("entra como ubicación, con nombre, dirección y coordenadas, y sin el pin como texto", () => {
+    const [m] = normalizeZernioWhatsappInbound(
+      entrante({ message: { text: "📍 Chusco's Hotel y Spa de Mascotas", metadata: { location: LOCATION } } })
+    );
+    expect(m!.type).toBe("location");
+    expect(m!.text).toBeNull();
+    expect(m!.adjunto).toEqual({ kind: "location", location: LOCATION });
+  });
+
+  it("también cuando Zernio manda el marcador de no soportado, o ningún texto", () => {
+    const [a] = normalizeZernioWhatsappInbound(
+      entrante({ message: { text: "[Unsupported message]", metadata: { location: LOCATION } } })
+    );
+    const [b] = normalizeZernioWhatsappInbound(
+      entrante({ message: { text: null, metadata: { location: LOCATION } } })
+    );
+    expect(a!.type).toBe("location");
+    expect(b!.type).toBe("location");
+    expect(b!.adjunto).toEqual({ kind: "location", location: LOCATION });
+  });
+
+  it("si solo llegó el «📍 Nombre», entra como ubicación con el nombre y sin coordenadas", () => {
+    const [m] = normalizeZernioWhatsappInbound(entrante({ message: { text: "📍 Casa de mi mamá" } }));
+    expect(m!.type).toBe("location");
+    expect(m!.adjunto).toEqual({ kind: "location", location: { name: "Casa de mi mamá" } });
+  });
+
+  it("un texto normal no es una ubicación, aunque tenga metadata de otra cosa", () => {
+    const [m] = normalizeZernioWhatsappInbound(
+      entrante({ message: { text: "Estoy en el shopping", metadata: { source: "whatsapp_business_app" } } })
+    );
+    expect(m!.type).toBe("text");
+    expect(m!.text).toBe("Estoy en el shopping");
+  });
+
+  it("la que manda el dueño desde el teléfono también entra, como eco", () => {
+    const [e] = normalizeZernioWhatsappEcho(
+      saliente("whatsapp_business_app", {
+        message: { text: "📍 Blulory Asunción", metadata: { source: "whatsapp_business_app", location: { ...LOCATION, name: "Blulory Asunción" } } },
+      })
+    );
+    expect(e!.type).toBe("location");
+    expect(e!.adjunto!.kind).toBe("location");
+  });
+
+  it("no se descarga nada: el adjunto nace disponible con la ubicación como carga", () => {
+    const media = mediaDeZernio({ kind: "location", location: LOCATION });
+    expect(media).toMatchObject({ kind: "location", fetchStatus: "available", sourceUrl: null, payload: LOCATION });
   });
 });

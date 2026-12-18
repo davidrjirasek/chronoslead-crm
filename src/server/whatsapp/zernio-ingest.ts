@@ -56,10 +56,32 @@ export type ZernioWhatsappInbound = {
  * 149 — El adjunto, tal como lo entrega Zernio: un tipo y una URL temporal.
  * Sin nombre de archivo ni mime — el mime sale del `content-type` al bajarlo.
  */
-export type AdjuntoDeZernio = {
+export type AdjuntoBinarioDeZernio = {
   kind: "image" | "video" | "audio" | "document" | "sticker";
   url: string;
 };
+
+/**
+ * 168 — La ubicación que manda un cliente por WhatsApp.
+ *
+ * Zernio no la entrega como adjunto: viene en `message.metadata.location`
+ * (nombre, dirección, latitud y longitud) y, en el texto, un «📍 Nombre del
+ * lugar». Hasta el 18-dic-2026 el CRM no miraba `metadata`, así que la
+ * ubicación o entraba como texto con un pin o directamente no entraba, y los
+ * vendedores de Blulory tenían que abrir el WhatsApp Business del teléfono
+ * para verla. Las coordenadas pueden faltar (si solo llegó el «📍 Nombre»):
+ * la bandeja muestra el nombre igual, sin el enlace al mapa.
+ */
+export type UbicacionDeZernio = {
+  latitude?: number;
+  longitude?: number;
+  name?: string;
+  address?: string;
+};
+
+export type AdjuntoDeZernio =
+  | AdjuntoBinarioDeZernio
+  | { kind: "location"; location: UbicacionDeZernio };
 
 export type ZernioWhatsappEcho = {
   accountRef: string;
@@ -196,13 +218,21 @@ function conTexto(evt: ZernioEvent): {
    * No viene adjunto: viene el literal `[Unsupported message]` EN EL TEXTO,
    * como si lo hubiera escrito el cliente. Visto el 28-nov-2026 en Colegio
    * Cerritos: el agente leyó esa frase y contestó «disculpá, no pude abrir el
-   * archivo que enviaste» — y no había ningún archivo. Pasa con ubicaciones,
-   * tarjetas de contacto, encuestas y respuestas a botones.
+   * archivo que enviaste» — y no había ningún archivo. Pasa con tarjetas de
+   * contacto, encuestas y respuestas a botones (las ubicaciones ya se
+   * reconocen antes de llegar acá: spec 168).
    *
    * Tratarlo como texto es lo que hace mentir al agente. Entra como
    * `unsupported` y sin texto, que es lo que de verdad es: llegó algo que no
    * podemos mostrar.
    */
+  // 168 — Una ubicación manda sobre todo lo demás: puede venir con el texto
+  // «📍 Lugar», con el marcador de no soportado, o sin texto alguno.
+  const ubicacion = ubicacionDe(evt, text);
+  if (ubicacion) {
+    return { text: null, type: "location", adjunto: { kind: "location", location: ubicacion } };
+  }
+
   const marcador = text !== null && ES_NO_SOPORTADO.test(text);
   const type = marcador
     ? "unsupported"
@@ -223,8 +253,44 @@ function conTexto(evt: ZernioEvent): {
     // Con el marcador NO hay texto: no lo escribió el cliente.
     text: marcador ? null : text,
     type,
-    adjunto: kind && url ? { kind: kind as AdjuntoDeZernio["kind"], url } : null,
+    adjunto: kind && url ? { kind: kind as AdjuntoBinarioDeZernio["kind"], url } : null,
   };
+}
+
+/** El texto con el que Zernio anuncia una ubicación: un pin y el nombre. */
+const TEXTO_DE_UBICACION = /^\s*📍\s*(.*)$/su;
+
+/**
+ * 168 — La ubicación del evento, si la hay.
+ *
+ * Primero `metadata.location` (con coordenadas); si no viene, el texto
+ * «📍 Nombre» alcanza para saber QUÉ llegó y mostrar el nombre. Sin ninguna
+ * de las dos, no es una ubicación.
+ */
+export function ubicacionDe(evt: ZernioEvent, text: string | null): UbicacionDeZernio | null {
+  const meta = evt.message?.metadata;
+  const cruda = meta && typeof meta === "object" ? (meta as Record<string, unknown>).location : undefined;
+  const loc = cruda && typeof cruda === "object" ? (cruda as Record<string, unknown>) : null;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : undefined);
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const nombreDelTexto = text ? TEXTO_DE_UBICACION.exec(text)?.[1]?.trim() || undefined : undefined;
+  const esPin = text !== null && TEXTO_DE_UBICACION.test(text);
+
+  const latitude = num(loc?.latitude);
+  const longitude = num(loc?.longitude);
+  const conCoordenadas = latitude !== undefined && longitude !== undefined;
+  if (!conCoordenadas && !esPin) return null;
+
+  const out: UbicacionDeZernio = {};
+  if (conCoordenadas) {
+    out.latitude = latitude;
+    out.longitude = longitude;
+  }
+  const name = str(loc?.name) ?? nombreDelTexto;
+  const address = str(loc?.address);
+  if (name) out.name = name;
+  if (address) out.address = address;
+  return out;
 }
 
 /**
@@ -234,8 +300,30 @@ function conTexto(evt: ZernioEvent): {
  * la descarga en el acto —la URL es temporal— y si falla, el mensaje queda
  * igual con el adjunto en `failed`.
  */
-export function mediaDeZernio(adjunto: AdjuntoDeZernio | null) {
+export function mediaDeZernio(adjunto: AdjuntoDeZernio | null): {
+  kind: AdjuntoDeZernio["kind"];
+  waMediaId: null;
+  sourceUrl: string | null;
+  mimeType: null;
+  fileName: null;
+  caption: null;
+  payload: UbicacionDeZernio | null;
+  fetchStatus: "available" | "pending";
+} | null {
   if (!adjunto) return null;
+  // 168 — La ubicación no se descarga: ya viene entera en el evento.
+  if (adjunto.kind === "location") {
+    return {
+      kind: "location",
+      waMediaId: null,
+      sourceUrl: null,
+      mimeType: null,
+      fileName: null,
+      caption: null,
+      payload: adjunto.location,
+      fetchStatus: "available",
+    };
+  }
   return {
     kind: adjunto.kind,
     waMediaId: null,
@@ -244,7 +332,7 @@ export function mediaDeZernio(adjunto: AdjuntoDeZernio | null) {
     fileName: null,
     caption: null,
     payload: null,
-    fetchStatus: "pending" as const,
+    fetchStatus: "pending",
   };
 }
 

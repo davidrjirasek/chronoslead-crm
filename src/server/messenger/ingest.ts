@@ -10,6 +10,7 @@ import { fetchMessengerProfileName } from "@/server/messenger/send";
 import { zernioSentAtSeconds, type ZernioEvent } from "@/server/zernio";
 import {
   mediaDeZernio,
+  type AdjuntoBinarioDeZernio,
   type AdjuntoDeZernio,
 } from "@/server/whatsapp/zernio-ingest";
 
@@ -210,7 +211,7 @@ export function adjuntoDe(
   const kind = ATTACHMENT_TYPE[attachment.type ?? ""];
   const url = (attachment.payload?.url ?? attachment.url ?? "").trim();
   if (!kind || !url) return null;
-  return { kind: kind as AdjuntoDeZernio["kind"], url };
+  return { kind: kind as AdjuntoBinarioDeZernio["kind"], url };
 }
 
 async function contactExists(
