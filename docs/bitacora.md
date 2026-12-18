@@ -3869,6 +3869,161 @@ equipo —no al cliente— cuando una conversación tomada recibe un mensaje nue
 y nadie contesta en una hora; y reactivación solo con condiciones y apagada
 por defecto. Queda anotado por si el caso vuelve.
 
+### El pautaje de Blulory: lo que había en la cuenta y lo que se propone (2026-12-17)
+
+El dueño pidió preparar el pautaje de Blulory. Antes de proponer nada se
+miró la cuenta publicitaria «Blulory Paraguay» (id `1401961638749716`,
+portafolio `blulorypy`) por el conector de Meta, y había dos cosas que
+nadie tenía anotadas:
+
+- **Ya hubo una campaña, y rindió.** «Blulory | Mensajes | Paraguay», del
+  11-oct al 3-nov, la armó y la pausó **Fabrizio Mongelos** (no es de la
+  agencia; Blulory todavía no era cliente). Gs 5.540.000, 109.928 personas,
+  **2.349 conversaciones a Gs 2.358** cada una, destino Instagram y
+  Messenger, país entero. Tres conjuntos: motos (Gs 2.062 por conversación),
+  bicis (2.309), scooters Xiaomi (3.876). 22 anuncios: los videos de
+  @blulorypy con un vendedor mostrando la moto tuvieron 6-8 % de clics y las
+  conversaciones más baratas (Edinburgh Gs 1.533); las fotos de catálogo
+  funcionaron solo en bicis (G80 Gs 1.770). Reels y Marketplace fueron lo
+  más barato, las historias lo más caro. Hombres de 25 a 54 se llevaron el
+  77 % del gasto pero las mujeres de 25 a 44 convirtieron al mismo costo. El
+  costo subió de Gs 1.700 la primera semana a 3.250 la tercera con
+  frecuencia 2,6-3,1: las mismas piezas cansan a las dos semanas. **Nadie
+  sabe cuánto se vendió**: cayó todo en DMs atendidos desde el teléfono.
+- **Sara ya empezó.** El 11-dic creó por el conector la campaña «Blulory |
+  Movilidad eléctrica | Mensajes WhatsApp | Dic 2026» (id
+  `120250743402220495`), activa, Gs 63.000/día, **vacía** (sin conjuntos,
+  sin anuncios, sin gasto, sin errores), y subió 12 imágenes (tres flyers
+  «Chicos», «Chicas», «Universitarios» con escenas generadas por IA, y las
+  nueve páginas del catálogo de bicis) y los 3 videos del Drive del cliente
+  (REEL 01 Edinburgh horizontal, REEL 02 M5, REEL 03 V8 Pro). Problemas
+  vistos: el flyer «Chicos» muestra una fat bike (V8 o M2 20", agotadas), el
+  «Universitarios» una Seattle roja de Gs 14,8 M como «primera moto» (hay 1
+  unidad), el REEL 03 es de la **V8 Pro, agotada** desde la lista del 15-dic,
+  y los lineamientos internos de Blulory piden evitar lo que «se vea muy IA».
+
+**Verificado hoy, sin tocar nada:** la cuenta está activa, en guaraníes y
+con tarjeta (`has_payment_method: true`); el webhook `chronoslead-blulory`
+de Zernio lleva `conversation.started`, está activo, 0 fallos, última
+entrega 18:13 (la atribución del anuncio al chat va a funcionar); la página
+«Blulory Paraguay» (`1401329386391617`) es la única de la cuenta.
+
+**La propuesta** quedó en un documento para el dueño, Lucas y Sara:
+<https://claude.ai/artifact/Mdw1B7nGKqKaMjqPg99pzp> (copia en
+`~/Documents/ChronosLead/clientes/blulory/pautaje-dic-2026.md`). En una
+línea: una campaña de mensajes **solo a WhatsApp** (+595 991 810830, donde
+atiende Blu y donde el CRM atribuye), dos conjuntos (motos; bicis y
+scooters), Asunción y Central, 22-55, ubicaciones automáticas con video
+primero, Gs 200.000/día recomendado (lo que ya gastaban en octubre) o
+130.000 mínimo, mensaje prellenado con el modelo en cada anuncio para que
+Blu conteste con el precio de la lista. Productos héroe por stock de la
+lista del 15-dic: X2 Pro (147 u., Gs 3,2 M), Q3 (234 u., 3,7 M), U2 (148 u.,
+4,7 M), G60 bici (149 u., 4,6 M), CS01 para chicos (149 u., 2,4 M); las
+premium (Edinburgh, Seattle, M5) con 3-10 unidades solo para llamar la
+atención. Precios con la fórmula de Blu (US$ + 40 × 6.300, arriba a los
+100.000) y la regla: **el precio va en el texto, nunca grabado en la
+imagen**, porque la lista cambia los lunes.
+
+**Lo que no pude comprobar desde acá:** que el +595 991 810830 esté
+vinculado a la página de Facebook (sin eso Meta no deja crear el conjunto
+con destino WhatsApp) y si Ajustes → Anuncios de Blulory tiene el conjunto
+de datos de Meta conectado. Las dos están en la lista de control del
+documento.
+
+**Decisiones que faltan (dueño y Lucas):** presupuesto, geografía (solo
+Asunción o país entero), fecha de encendido (recomendado lunes 22-dic),
+qué hacer con los flyers generados, si se pautan las premium, y quién
+publica (recomendado Sara, que ya empezó). Nada se publicó ni se cambió
+en Meta.
+
+### La agenda de Cerritos, completa: tarde, enero y el techo de febrero (2026-12-18)
+
+El 15-dic la agenda quedó solo con la mañana, y faltaba la otra mitad. Ahora
+los martes, miércoles y jueves tienen **dos franjas**: 08:00–11:50 y
+13:30–16:00. Diez turnos por día en vez de seis —08:00, 08:40, 09:20, 10:00,
+10:40, 11:20 por la mañana; 13:30, 14:10, 14:50, 15:30 por la tarde—.
+
+**El ciclo cierra el jueves 28 de enero.** Samantha lo confirmó. Enero se abrió
+entero (doce días, diez turnos cada uno) y **febrero y marzo quedaron
+bloqueados**: 26 días, un bloqueo por día de 08:00 a 16:00 que tapa las dos
+franjas de una vez. En febrero solo habrá entrevistas si sobran lugares, y
+entonces se destapan los días que quieran abrir.
+
+> **La trampa que ya mordió DOS veces: un bloqueo queda dibujado sobre el
+> horario que existía cuando se creó.** Los catorce de diciembre y enero
+> estaban puestos de 13:30 a 16:40 —el horario viejo—. Al pasar la agenda a la
+> mañana dejaron de tapar nada y enero quedó abierto sin que nadie lo
+> decidiera; al reponer la tarde volvieron a tapar, ahora de más. Cada vez que
+> se mueva una franja hay que revisar los bloqueos vigentes.
+
+**Los feriados que no hacía falta bloquear.** El 25 de diciembre y el 1 de
+enero caen **viernes**, y la agenda nunca atendió viernes: ofrecen cero turnos
+solos. El dueño pidió además abrir el viernes 29 y después se retractó al ver
+que el horario es semanal —abrir «el viernes 29» abre todos los viernes—. Se
+comprobó contra la disponibilidad real, no contra el calendario de pared.
+
+**Y lo de siempre: el conocimiento no se actualiza solo.** Decía «de 08:00 a
+11:50… ni por la tarde» y «6 turnos por día». Sin tocarlo, la agenda ofrecía la
+tarde y el agente seguía diciendo que no hay.
+
+### Agendar una cita a mano (2026-12-18, spec 169)
+
+Samantha preguntó cómo carga una cita que llegó por teléfono. **No se podía.**
+La pantalla de Citas solo dejaba bloquear horarios, y tocar un hueco vacío
+abría ese mismo diálogo: quien buscaba agendar encontraba un bloqueo, que tapa
+el tiempo pero no tiene contacto, no avisa a nadie, no manda recordatorio y no
+cuenta en Resultados.
+
+No faltaba la capacidad, **faltaba la pantalla**: `POST /api/bookings` ya
+aceptaba una cita con contacto. La prueba de que el agujero era de interfaz y
+no de motor: las dos citas manuales que había en Cerritos —Ana Ibarra y
+Fernando Benítez— entraron por una importación de Google Calendar, no por el
+panel.
+
+Lo que se agregó: el diálogo **Agendar cita**, su botón en la barra, y el hueco
+vacío que ahora ofrece agendar. El contacto se busca por nombre o teléfono y
+**se crea desde el mismo diálogo**, porque quien llama por teléfono justamente
+nunca escribió. La duración no se pregunta: sale de la configuración.
+
+**Dos cosas que solo aparecieron al probarlo en vivo:**
+
+- El ejemplo del teléfono decía `+595 981 123456` y el alta exige solo
+  dígitos: el alta fallaba con un mensaje del validador. Se limpia el número
+  antes de mandarlo, con su prueba.
+- Tras desplegar, la primera carga de una pestaña vieja da **«Application
+  error: a client-side exception»**. Es el código anterior pidiendo piezas que
+  ya no existen; se arregla recargando. Pasa en cada despliegue y conviene
+  avisarlo al cliente cuando se entrega algo el mismo día.
+
+**El dueño mejoró el diseño.** El diálogo traía un «Bloquear en vez de
+agendar»; preguntó si hacía falta. No hacía: un botón que lleva a OTRA acción,
+al lado del que confirma, es donde la gente se equivoca de clic, y equivocarse
+ahí significa bloquear un horario creyendo que agendó. Se quitó.
+
+Desplegado y probado en el panel real el mismo día: `bc37a83`.
+
+### La landing de admisiones va a agendar sola (2026-12-18)
+
+Antes, en Go High Level, la landing tenía un pop-up: advertencia de que el
+alumno debe estar presente, calendario visual, formulario y confirmación. La
+landing ya se replicó en nuestro servidor; **ese pop-up es lo que falta**.
+
+Lo importante es lo que NO hay que construir. En GHL hicieron un flujo entero
+para que el formulario y el agente no agendaran encima. Acá no existe como
+problema: si la página pública escribe en la misma agenda que usa el agente,
+superponerse es imposible. La sincronización desaparece como tema.
+
+Primero creí que había dos calendarios vivos y advertí por el riesgo de doble
+reserva; era falso —el de GHL ya no se usa—. Queda anotado porque la
+advertencia estaba bien razonada y mal informada: preguntar qué sigue en uso
+antes de alarmar.
+
+**Lo que sí hay que mirar:** la app **no manda `X-Frame-Options` ni
+`frame-ancestors`**, así que hoy cualquiera puede incrustar el panel en su
+sitio. Para esta función es una suerte —el pop-up se incrusta sin pelear—, pero
+es un agujero de *clickjacking* sobre un panel con sesión abierta. Cuando se
+cierre, esta página de agendar tiene que quedar como excepción.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -3965,18 +4120,27 @@ por defecto. Queda anotado por si el caso vuelve.
   superadmin que lo dispare desde dentro. El dato no se vence: Zernio lo guarda
 - **Guardar campaña y conjunto** del `adAttribution` de Zernio, y evaluar la
   atribución de Instagram por el mismo evento (ver la entrada del 27-nov)
-- **El medio de pago de Blulory** (+595 991 810830). Es el único aviso que
-  queda de las 29 cuentas conectadas: sin tarjeta no puede escribir primero
-  —ni plantillas, ni reenganche—; contestar sí puede. Se carga en el
-  portafolio `blulorypy`, no en el de Creativo
+- ~~**El medio de pago de Blulory** (+595 991 810830)~~ — **HECHO** el 3-dic
+  por David en el portafolio `blulorypy` (ver `TRASPASO-blulory.md`); el
+  17-dic Zernio no muestra aviso y la cuenta publicitaria también tiene
+  tarjeta
 - **El ticket de ZA Group con HighLevel**, que tiene que abrir Dan desde su
   panel de agencia. Es lo único que puede liberar el +595 972 213 569; no
   depende de nosotros (ver la entrada del 5-dic)
 - ~~**Mirar si el 31% de Castell bajó**~~ — **HECHO** el 17-dic: el panel
   marca **1%** en Colegio Cerritos. La 163 sirvió (ver la entrada del 17-dic)
-- **Enero en la agenda de Cerritos**: sigue ABIERTO a entrevistas. Los bloqueos
-  viejos apuntaban al horario de la tarde y dejaron de tapar; falta que el dueño
-  diga si enero se atiende o se cierra
+- ~~**Enero en la agenda de Cerritos**~~ — **RESUELTO** el 18-dic: enero abierto
+  entero, el ciclo cierra el jueves 28, y febrero y marzo quedaron bloqueados.
+  Si sobran lugares se destapan los días que quieran (ver la entrada del 18-dic)
+- **La landing pública de admisiones de Cerritos**: pop-up con advertencia,
+  calendario, formulario y confirmación, escribiendo en la misma agenda que usa
+  el agente. Spec pendiente de escribir
+- **El panel se puede incrustar en cualquier sitio**: falta `X-Frame-Options` /
+  `frame-ancestors`. Clickjacking sobre una sesión abierta. Al cerrarlo, dejar
+  la página pública de agendar como excepción
+- **Revisar los bloqueos cada vez que se mueve una franja horaria.** Quedan
+  dibujados sobre el horario que existía al crearlos; ya mordió dos veces en
+  Cerritos (ver la entrada del 18-dic)
 - ~~**ZA Climatización está caído**~~ — **RECONECTADO** el 17-dic. Verificado
   en Zernio: el +595 972 213 571 figura `Connected` y no queda ninguna cuenta
   con aviso. Lo resolvió el cliente abriendo la app
