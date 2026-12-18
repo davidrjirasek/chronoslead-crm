@@ -4024,6 +4024,27 @@ sitio. Para esta función es una suerte —el pop-up se incrusta sin pelear—, 
 es un agujero de *clickjacking* sobre un panel con sesión abierta. Cuando se
 cierre, esta página de agendar tiene que quedar como excepción.
 
+### La ubicación por WhatsApp ya entra por Zernio (2026-12-18, spec 168)
+
+Un administrador de Blulory avisó: cuando un cliente manda su ubicación por
+WhatsApp, en el CRM no aparece y hay que abrir el WhatsApp Business del
+teléfono para verla. Causa: Zernio no la entrega como adjunto sino en
+`message.metadata.location` (nombre, dirección, latitud, longitud) y con el
+texto «📍 Nombre»; el normalizador nunca miraba `metadata`, así que entraba
+como texto con un pin, como «no soportado» (158) o no entraba. Se leyó la
+forma real en el inbox de Zernio (conversación de Blulory del 17-dic, «📍
+Chusco's Hotel y Spa de Mascotas») y el normalizador ahora la reconoce en el
+entrante y en el eco, y la guarda como `media_asset` de tipo `location` ya
+disponible: la bandeja la dibuja con la tarjeta de siempre (nombre, dirección,
+«abrir mapa»). Sin coordenadas, entra con el nombre solo. Siete tests nuevos.
+**Pendiente:** desplegar (Blulory y multicliente), y la verificación en vivo
+con la primera ubicación real que llegue. El agente sigue viendo «una
+ubicación» sin el nombre; si hace falta más, es otra spec.
+
+También el 18-dic, Blulory: conocimiento de baterías (grafeno en motos de
+Asunción, litio en bicis y scooters, ZL9 de litio solo en São Paulo a R$
+7.500 / 7.200) cargado y corregido con las tres aclaraciones del admin.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:

@@ -57,7 +57,7 @@ describe("el adjunto viaja con su URL", () => {
       evento({ attachments: [{ type: "file", url: "https://cdn.zernio/c.pdf" }] })
     );
     expect(evt?.type).toBe("document");
-    expect(evt?.adjunto?.url).toBe("https://cdn.zernio/c.pdf");
+    expect(evt?.adjunto).toEqual({ kind: "document", url: "https://cdn.zernio/c.pdf" });
   });
 
   it("una nota de voz también: sin esto no hay nada que transcribir", () => {
@@ -107,7 +107,7 @@ describe("el eco del teléfono también", () => {
       },
     });
     expect(eco?.type).toBe("image");
-    expect(eco?.adjunto?.url).toBe("https://cdn.zernio/salida.jpg");
+    expect(eco?.adjunto).toEqual({ kind: "image", url: "https://cdn.zernio/salida.jpg" });
   });
 });
 
