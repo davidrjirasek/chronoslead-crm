@@ -4104,6 +4104,46 @@ superponerse es imposible y no hay sincronización que mantener.
 el Cloudflare de la agencia— a esa dirección. La página funciona igual
 mandando el enlace.
 
+### La agenda de Nathalia ya estaba, y la ventana la ahogaba (2026-12-19)
+
+Al resumir qué tiene cada cliente dije que ZA Climatización no tenía agenda
+cargada. **Estaba cargada**, y el dueño lo sabía. Peor: cuando él preguntó si
+no estaba en el brief, tampoco la había mirado ahí — y estaba, con las
+ventanas, la duración, el aviso mínimo y hasta el teléfono de Nathalia. Dos
+veces el mismo error en una conversación: pedir lo que ya está escrito.
+
+Lo que sí apareció al mirarla: **la ventana de reserva estaba en 7 días**
+contra los dos meses del brief. Con eso la agenda ofrecía **seis turnos** y se
+quedaba sin nada después del jueves 24; quien preguntara por enero se
+encontraba con que no hay fechas. Subida a 60 días pasó a **48 turnos**, hasta
+mediados de febrero. Puede haber costado asesorías esta semana y nadie lo
+habría notado: una agenda vacía no avisa, simplemente no ofrece.
+
+El aviso mínimo (24 h) y la duración (45 min) se dejaron como estaban: el
+brief decía dos días y una hora, pero quien la cargó puso lo real, y el propio
+brief aclara que la reunión dura 40 a 45. Bloqueados además el 24, 25 y 31 de
+diciembre y el 1 de enero.
+
+> **Lo que se repite y conviene mirar en cada cliente: `maxDaysAhead`.** Es el
+> parámetro que nadie mira y el que decide si una agenda existe o no para
+> quien pregunta con tiempo. Cerritos lo tiene en 60; ZA Climatización estaba
+> en 7.
+
+### Qué tiene cada cliente, escrito (2026-12-19)
+
+El dueño pidió dos veces el resumen de lo personalizado por cliente, así que
+dejó de ser una respuesta de chat: vive en
+[funciones-por-cliente.md](funciones-por-cliente.md). Distingue lo
+personalizado de lo que trae el producto, que es la diferencia que justifica
+el precio de cada cuenta.
+
+De armarlo salió un hallazgo: **Store Fit tiene su propia página de pedidos**,
+`pedidos.storefitpy.com`, con el menú de la semana, las cantidades y el
+historial — y **no se habla con el agente**. Misma forma que el calendario de
+Go High Level en Cerritos: dos sistemas del mismo negocio, cada uno con la
+mitad de la verdad. El brief ya lo decía en noviembre: «la página sería una
+fuente de verdad excelente para el agente».
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -4215,6 +4255,15 @@ mandando el enlace.
 - ~~**La landing pública de admisiones de Cerritos**~~ — **HECHA** y desplegada
   el 18-dic (spec 170). Falta engancharle el botón de la landing, que vive en
   el Cloudflare de la agencia
+- **Que el agente de Store Fit sepa el menú de la semana.** Hoy la página de
+  pedidos lo sabe y el agente no, así que no puede contestar qué hay. Es el
+  mismo patrón que la lista de precios de Blulory (spec 167) y es el más
+  barato de los tres pasos posibles; los otros dos —que el pedido entre al CRM
+  como contacto e historial, y que el agente tome el pedido— son otra cosa y
+  no se proponen sin medir antes
+- **Revisar `maxDaysAhead` en los nueve clientes.** En ZA Climatización estaba
+  en 7 días y ahogaba la agenda sin que nadie lo notara (ver la entrada del
+  19-dic)
 - **Dos sesiones en la misma carpeta se pisan.** El 18-dic una sesión que
   trabajaba en Blulory dejó el árbol en otra rama con un commit encima, y un
   commit de bitácora arrastró una entrada ajena sin terminar. No se perdió
