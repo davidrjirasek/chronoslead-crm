@@ -4144,6 +4144,41 @@ Go High Level en Cerritos: dos sistemas del mismo negocio, cada uno con la
 mitad de la verdad. El brief ya lo decía en noviembre: «la página sería una
 fuente de verdad excelente para el agente».
 
+### Las cuatro agendas, parejas — y Alejandra, que es una sola (2026-12-21)
+
+Verificado con sesión abierta: **ZA Group SÍ tiene agenda cargada**, como
+decía el dueño. Al mirarla aparecieron tres cosas, y la tercera es la que
+importa.
+
+**Uno: `maxDaysAhead` en 7 otra vez.** Castell Muebles y ZA Group estaban en
+siete días, igual que ZA Climatización. Ofrecían **siete turnos** y se
+acababan el viernes 25. Subidas a 60 pasaron a **63 cada una**. Con esto los
+cuatro clientes que agendan —Cerritos, ZA Climatización, Castell y ZA Group—
+quedaron parejos.
+
+**Dos: Castell estaba ofreciendo Nochebuena y Navidad.** A las 10:00 y a las
+16:30, y con WhatsApp andando, así que alguien podía agendar para el 25.
+Bloqueados el 24, 25 y 31 de diciembre y el 1 de enero en las dos cuentas.
+
+**Tres, y esto no se arregla con un ajuste: Castell Muebles y ZA Group tienen
+la MISMA agenda, y Alejandra es una sola persona.** Martes a viernes, 10:00 y
+16:30, 40 minutos, aviso al mismo número —Gabriela González—. Son dos cuentas
+que no se ven entre sí: el mismo martes a las 16:30 está ofrecido en las dos.
+Si una familia lo toma en Castell y otra en ZA Group, Alejandra tiene dos
+reuniones a la misma hora y se entera cuando llegan.
+
+Hoy no muerde **porque ZA Group no tiene WhatsApp** y nadie agenda por ahí. El
+día que se destrabe el número, choca el primer martes.
+
+> El brief de ZA Climatización ya lo decía en noviembre, con todas las letras:
+> «el problema de agenda compartida es solo entre Castell y Constructora». Lo
+> vimos, lo escribimos, y sigue abierto — igual que pasó con el conocimiento
+> que viajaba entero en cada turno.
+
+**No se tocó a propósito**: la salida es de negocio, no técnica. O Alejandra
+tiene una sola agenda para las dos cuentas, o ZA Group lo atiende otra
+persona. Decide el dueño con ella, y hay tiempo hasta que llegue el número.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -4261,9 +4296,13 @@ fuente de verdad excelente para el agente».
   barato de los tres pasos posibles; los otros dos —que el pedido entre al CRM
   como contacto e historial, y que el agente tome el pedido— son otra cosa y
   no se proponen sin medir antes
-- **Revisar `maxDaysAhead` en los nueve clientes.** En ZA Climatización estaba
-  en 7 días y ahogaba la agenda sin que nadie lo notara (ver la entrada del
-  19-dic)
+- ~~**Revisar `maxDaysAhead` en los nueve clientes**~~ — **HECHO** el 21-dic en
+  los cuatro que agendan: Cerritos ya estaba en 60; ZA Climatización, Castell y
+  ZA Group estaban en 7 y se subieron. Los demás no agendan
+- **Castell y ZA Group comparten a Alejandra con dos agendas que no se ven.**
+  Hoy no choca porque ZA Group no tiene WhatsApp; el día que lo tenga, se
+  ofrece el mismo turno en las dos cuentas. La salida es de negocio: una sola
+  agenda, u otra persona en ZA Group (ver la entrada del 21-dic)
 - **Dos sesiones en la misma carpeta se pisan.** El 18-dic una sesión que
   trabajaba en Blulory dejó el árbol en otra rama con un commit encima, y un
   commit de bitácora arrastró una entrada ajena sin terminar. No se perdió

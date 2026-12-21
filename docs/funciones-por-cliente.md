@@ -4,7 +4,7 @@ Lo **personalizado**: lo que se construyó o configuró para un cliente y no
 existe igual en los demás. Lo que tienen todos está al final — conviene no
 confundirlo, porque la diferencia es lo que justifica el precio de cada cuenta.
 
-> Actualizado el 19-dic-2026. Si cambia algo acá, cambialo también en
+> Actualizado el 21-dic-2026. Si cambia algo acá, cambialo también en
 > [bitacora.md](bitacora.md), que es donde vive el porqué.
 
 ## Colegio Cerritos
@@ -81,8 +81,15 @@ su propia base en el mismo servidor.
 
 ## ZA Group
 
-Sin WhatsApp todavía: su número sigue trabado en la facturación de
-LeadConnector. Nada personalizado por ahora.
+| Qué | Estado |
+|---|---|
+| **Agenda de asesorías con Alejandra Castel**: martes a viernes, 10:00–10:40 y 16:30–17:10, 40 minutos, aviso mínimo 24 h, dos meses de anticipación. Los avisos van a Gabriela González | Cargada, verificada el 21-dic |
+| Sin WhatsApp: el número sigue trabado en la facturación de LeadConnector | Pendiente del ticket de Dan |
+
+> **Esa agenda es la MISMA que la de Castell Muebles, y Alejandra es una sola
+> persona.** Las dos cuentas ofrecen el mismo turno sin verse. Hoy no choca
+> porque ZA Group no agenda por falta de WhatsApp; cuando lo tenga, hay que
+> decidir si Alejandra lleva una sola agenda o si ZA Group lo atiende otro.
 
 ## ZA Propiedades
 
