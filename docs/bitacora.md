@@ -4179,6 +4179,81 @@ día que se destrabe el número, choca el primer martes.
 tiene una sola agenda para las dos cuentas, o ZA Group lo atiende otra
 persona. Decide el dueño con ella, y hay tiempo hasta que llegue el número.
 
+### «Te pone Yoli y tenés que leer todo el chat» (2026-12-22, spec 171)
+
+Audio de Samantha: «te viene para la entrevista y vos no sabés todavía ni qué
+grado es, ni su nombre completo, ni el nombre del niño, porque te pone *Yoli*.
+Y tenés que entrar a la plataforma, ir a leer todo el chat».
+
+Medido sobre tres entrevistas reales antes de proponer nada:
+
+| Cita | Nombre que llegaba | Datos del alumno |
+|---|---|---|
+| 30-dic, **por la landing** | Mila Aldana | Eligio Isaac Martinez Aldana · 7.º Grado · plan a definir |
+| 23-dic, **por el agente** | Cintia Gonzalez CP | vacío |
+| 23-dic, **por el agente** | Liliana Armoa Cuenca | vacío |
+
+**La corrección que cambió el tamaño del trabajo:** el agente YA exigía los
+datos y YA avisaba que el alumno debe venir — está textual en sus
+instrucciones desde hace semanas. No había que enseñarle a preguntar, sino a
+**guardar**: su única acción para anotar era una nota libre, y la ficha del
+contacto la escribían el cerebro externo y el formulario de la landing, nunca
+él.
+
+**La decisión de modelo la corrigió el dueño.** Yo guardaba en la ficha del
+contacto; él preguntó qué pasa con un encargado de dos hijos. «Para el colegio
+la ficha suele ser una ficha por alumno, aunque estén vinculados al mismo
+padre; es como comprar dos lugares». Tenía razón: la ficha es una y las
+entrevistas son dos, así que la segunda le pisaba los datos a la primera. Los
+datos del alumno pasaron a la **cita**; los del encargado siguen en el
+contacto, que es la misma persona siempre.
+
+**Y lo de la plantilla estaba mal explicado por mí.** Le dije que el aviso
+tenía que ser un renglón porque Meta no acepta saltos de línea. Lo que Meta
+rechaza son los saltos **dentro de un valor**; el cuerpo de la plantilla lo
+escribimos nosotros y puede tener títulos, negritas y emojis. Por eso el aviso
+quedó con las tres secciones que pidió —encargado, alumno, entrevista—,
+parecido al correo que tenían en Go High Level. Creada y **aprobada por Meta
+el mismo día**.
+
+> **Los campos no se cablean.** Salen de `agent_profile.ficha_esperada` y una
+> sola puerta los sirve a las tres vías de agendar, porque el dueño lo pidió
+> así: «todo debe coincidir». Cerritos espera alumno, curso y plan; Jerovia y
+> ZA Climatización no ven ni una palabra de esto en su prompt.
+
+### El agujero que apareció al verificar: dos de tres vías no avisaban
+
+Mientras construía lo anterior, el dueño preguntó si la cita agendada desde el
+formulario también avisa. **No avisaba.** Ni esa ni la cargada a mano. Y
+tampoco mandaban el recordatorio, porque exigía que la cita viniera de una
+conversación de WhatsApp.
+
+Lo grave no es el agujero, es que **yo había afirmado lo contrario dos veces**:
+al entregar «Agendar cita» el 18-dic —«la cita queda igual que las que agenda
+el asistente: les avisa a Cristian y a Lea»— y en las instrucciones que el
+dueño le pasó a Samantha. Si ella cargó alguna confiando en eso, nadie se
+enteró. En la spec 170 lo puse como requisito y no lo comprobé.
+
+**La causa:** el aviso vivía en el camino del agente, no en el motor de la
+agenda. Di por hecho que estaba en el motor porque ahí es donde debería estar.
+Cada vía nueva nacía muda. Ahora el aviso lo dispara `createSessionBooking`,
+así que cualquier forma de agendar que se agregue mañana avisa sola.
+
+> **Lo probé mal.** Verifiqué que la cita se creaba, no que el aviso salía.
+> Mirar el efecto que se promete, no el que es fácil de ver.
+
+Y la landing le prometía a la familia en pantalla «vas a recibir un
+recordatorio una hora antes»: tampoco se cumplía. Ahora, si la cita no tiene
+conversación, el sistema abre una para poder mandarlo.
+
+**Una prueba vieja cazó un defecto nuevo.** Mi consulta de los datos esperados
+no estaba aislada: si fallaba, se comía el `try` grande y **nadie** recibía el
+aviso. Una función de lujo podía dejar al equipo sin lo básico. Lo encontró
+`aviso-a-varios.test.ts`, escrita semanas antes para otra cosa.
+
+Desplegado `ff41330`, con los tres campos cargados en Cerritos. **Falta la
+prueba que importa**: la próxima entrevista que agende una familia de verdad.
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -4290,6 +4365,12 @@ persona. Decide el dueño con ella, y hay tiempo hasta que llegue el número.
 - ~~**La landing pública de admisiones de Cerritos**~~ — **HECHA** y desplegada
   el 18-dic (spec 170). Falta engancharle el botón de la landing, que vive en
   el Cloudflare de la agencia
+- **Verificar con una entrevista real de Cerritos** que el agente guarda
+  alumno, curso y plan, y que el aviso sale con las tres secciones. Si no los
+  guarda bien, se corrige con texto del prompt, no con código (23-dic)
+- **Revisar si alguna cita cargada a mano o desde la landing quedó sin aviso**
+  entre el 18 y el 22-dic. Nadie se enteró de esas, y puede haber familias
+  esperando a alguien que no sabe que tiene entrevista
 - **Que el agente de Store Fit sepa el menú de la semana.** Hoy la página de
   pedidos lo sabe y el agente no, así que no puede contestar qué hay. Es el
   mismo patrón que la lista de precios de Blulory (spec 167) y es el más
