@@ -38,6 +38,7 @@ export const GET = withAuth(async (session) => {
       name: p.name,
       tone: p.tone,
       instructions: p.instructions,
+      fichaEsperada: p.fichaEsperada ?? null,
       escalationRules: p.escalationRules,
       greeting: p.greeting,
     },
@@ -61,6 +62,21 @@ const putSchema = z.object({
    * instrucciones, no mezclada con los datos del negocio.
    */
   instructions: z.string().max(24000).nullable().optional(),
+  /**
+   * 171 — Qué datos espera este negocio de cada persona. Lista corta y
+   * ordenada: ese orden es contrato con la plantilla creada en Meta, así que
+   * moverlo manda el curso donde va el plan.
+   */
+  fichaEsperada: z
+    .array(
+      z.object({
+        clave: z.string().trim().min(1).max(40),
+        etiqueta: z.string().trim().min(1).max(60),
+      })
+    )
+    .max(10)
+    .nullable()
+    .optional(),
   escalationRules: z.string().max(4000).nullable().optional(),
   greeting: z.string().max(1000).nullable().optional(),
   /**

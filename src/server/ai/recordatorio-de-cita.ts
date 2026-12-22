@@ -85,6 +85,49 @@ async function plantillaAprobada(
 }
 
 /** Contexto del cliente: nombre, teléfono y si la conversación es de prueba. */
+/**
+ * 171 — De dónde salen el nombre y el teléfono del cliente.
+ *
+ * Antes solo de la conversación, y por eso las citas cargadas a mano o
+ * agendadas desde la landing —que no tienen conversación— se quedaban sin
+ * recordatorio: ni el equipo ni la familia. Con el contacto alcanza, y el
+ * contacto está siempre.
+ */
+async function contextoDelCliente(
+  organizationId: string,
+  conversationId: string | null,
+  contactId: string | null
+): Promise<{
+  isTest: boolean;
+  contactName: string | null;
+  contactPhone: string | null;
+} | null> {
+  if (conversationId) {
+    return contextoDeLaConversacion(organizationId, conversationId);
+  }
+  if (!contactId) return null;
+  const filas = await getDb()
+    .select({
+      contactName: schema.contact.name,
+      contactPhone: schema.contact.phone,
+    })
+    .from(schema.contact)
+    .where(
+      scoped(
+        schema.contact.organizationId,
+        organizationId,
+        eq(schema.contact.id, contactId)
+      )
+    )
+    .limit(1);
+  const c = filas[0];
+  // Sin conversación no puede ser del Laboratorio: el barrido descarta las
+  // citas de prueba mucho antes de llegar hasta acá.
+  return c
+    ? { isTest: false, contactName: c.contactName, contactPhone: c.contactPhone }
+    : null;
+}
+
 async function contextoDeLaConversacion(
   organizationId: string,
   conversationId: string
@@ -118,8 +161,10 @@ async function contextoDeLaConversacion(
  */
 export async function recordarAlEquipo(opts: {
   organizationId: string;
-  /** La conversación del CLIENTE: de ella salen nombre y teléfono. */
-  conversationId: string;
+  /** La conversación del CLIENTE, cuando la cita nació de una. */
+  conversationId?: string | null;
+  /** 171 — De dónde sacar nombre y teléfono cuando no hay conversación. */
+  contactId?: string | null;
   hora: string;
   /** La etiqueta completa, solo para el log cuando algo sale mal. */
   etiqueta?: string;
@@ -140,9 +185,10 @@ export async function recordarAlEquipo(opts: {
       .limit(1);
     const org = orgs[0];
 
-    const conv = await contextoDeLaConversacion(
+    const conv = await contextoDelCliente(
       opts.organizationId,
-      opts.conversationId
+      opts.conversationId ?? null,
+      opts.contactId ?? null
     );
     if (!conv) return;
 
@@ -253,16 +299,24 @@ export async function recordarAlEquipo(opts: {
  */
 export async function recordarAlCliente(opts: {
   organizationId: string;
-  conversationId: string;
+  /** La conversación, cuando la cita nació de una. */
+  conversationId?: string | null;
+  /**
+   * 171 — Sin conversación igual hay que avisarle: la familia que agendó
+   * desde la landing leyó en pantalla «vas a recibir un recordatorio una hora
+   * antes», y durante dos días esa promesa no se cumplió.
+   */
+  contactId?: string | null;
   hora: string;
   /** 145 — El enlace de la reunión, si la cita lo tiene. */
   enlace?: string | null;
 }): Promise<void> {
   try {
     const db = getDb();
-    const conv = await contextoDeLaConversacion(
+    const conv = await contextoDelCliente(
       opts.organizationId,
-      opts.conversationId
+      opts.conversationId ?? null,
+      opts.contactId ?? null
     );
     if (!conv) return;
     // El Laboratorio jamás toca la API real.
@@ -299,9 +353,17 @@ export async function recordarAlCliente(opts: {
     if (!plantillaId) return;
 
     const negocio = orgs[0]?.name?.trim() || "nosotros";
+    // Sin conversación previa —cita de la landing o cargada a mano— se usa la
+    // del propio contacto: el recordatorio tiene que salir igual.
+    const conversacion =
+      opts.conversationId ??
+      (opts.contactId
+        ? (await getOrCreateConversation(opts.organizationId, opts.contactId)).id
+        : null);
+    if (!conversacion) return;
     await sendTemplate({
       organizationId: opts.organizationId,
-      conversationId: opts.conversationId,
+      conversationId: conversacion,
       templateId: plantillaId.id,
       variables: plantillaId.conEnlace
         ? [nombre, opts.hora, negocio, enlace!]

@@ -850,6 +850,16 @@ export const agentProfile = pgTable(
     instructions: text("instructions"),
     escalationRules: text("escalation_rules"),
     greeting: text("greeting"),
+    /**
+     * 171 — Qué datos espera este negocio de cada persona, para que el agente
+     * sepa qué guardar y el aviso de cita sepa qué nombrar cuando falta.
+     *
+     * `[{"clave":"grado","etiqueta":"Grado"}]`. Vacío o nulo = este negocio no
+     * espera nada, el agente no guarda ficha y el aviso sale como siempre. No
+     * se cablean campos de colegio en el producto: Cerritos espera alumno y
+     * grado, Jerovia no tiene ni uno ni otro.
+     */
+    fichaEsperada: jsonb("ficha_esperada"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -1140,6 +1150,18 @@ export const booking = pgTable(
      * Nulas también después de reprogramar: mover la cita vuelve a dejarlas en
      * null a propósito, porque el recordatorio del horario viejo ya no sirve.
      */
+    /**
+     * 171 — Los datos de ESTA cita, no los del contacto.
+     *
+     * El caso que lo decidió: un encargado con dos hijos son dos entrevistas,
+     * y la ficha del contacto es una sola — la segunda le pisaba los datos a
+     * la primera. Para un colegio la ficha es por alumno aunque el padre sea
+     * el mismo, así que lo del alumno vive acá y lo del encargado sigue en el
+     * contacto, que es la misma persona siempre.
+     *
+     * Se copia al agendar: la cita queda con lo que era verdad ese día.
+     */
+    datos: jsonb("datos"),
     reminderTeamAt: timestamp("reminder_team_at"),
     reminderClientAt: timestamp("reminder_client_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
