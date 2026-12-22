@@ -86,6 +86,11 @@ export function buildAgentSystemPrompt(input: {
    */
   recursos?: string[];
   /**
+   * 171 — Los datos que este negocio espera de cada persona. Vacío o ausente
+   * —el caso normal— y el prompt no menciona la acción de guardarlos.
+   */
+  fichaEsperada?: { clave: string; etiqueta: string }[];
+  /**
    * 151 — Lo que esta organización le puede preguntar a su propio sistema.
    * Null —el caso normal— y el prompt no gasta un token en explicar una
    * acción que no existe acá.
@@ -161,6 +166,27 @@ export function buildAgentSystemPrompt(input: {
    * movimiento se descartaba —0 de 6—. Lo que se le muestra es lo que
    * devuelve, así que se le muestra exactamente lo que hay que devolver.
    */
+  /**
+   * 171 — Qué datos espera este negocio. Sin campos esperados el prompt no
+   * dice una palabra de esto: un negocio que no configuró nada no gasta
+   * tokens en una acción que no va a usar.
+   */
+  const esperados = input.fichaEsperada ?? [];
+  const hayFicha = esperados.length > 0;
+  const fichaLines = hayFicha
+    ? [
+        `- {"action":"guardar_datos","datos":{"<campo>":"<valor>"},"nombre":"<nombre y apellido>","reply":"..."} — guardar lo que la persona YA te dijo. Campos: ${esperados.map((c) => c.clave).join(", ")}. \`nombre\` solo si dijo cómo se llama.`,
+      ]
+    : [];
+  const fichaRules = hayFicha
+    ? [
+        `Datos de la persona — guardalos apenas los diga, con \`guardar_datos\`:\n${esperados.map((c) => `· ${c.clave} — ${c.etiqueta}`).join("\n")}`,
+        "- Se guardan A MEDIDA que aparecen, no al final: una conversación que se corta igual deja lo que ya contó.",
+        "- `nombre` es el nombre real de quien escribe, no el del perfil de WhatsApp. Si no lo dijo, no lo mandes: no lo adivines ni pongas «el encargado».",
+        "- Guardar no reemplaza responder: si la persona espera una respuesta, va en `reply`.",
+      ]
+    : [];
+
   const archivoLines = hayArchivos
     ? [
         `- {"action":"enviar_archivo","nombre":"<el nombre EXACTO de uno de los de la lista>","reply":"..."} — enviarle ese archivo al cliente (reply es el texto que lo acompaña).`,
@@ -238,6 +264,7 @@ export function buildAgentSystemPrompt(input: {
       // 029 — Sin condición, el modelo callaba ante «Hola prueba 1» (8 de 8).
       '- {"action":"none"} — no enviar nada. SOLO cuando el último mensaje del cliente cierra la conversación sin pedir nada («ok», «gracias», un emoji) y lo que preguntó ya tiene respuesta.',
       '- {"action":"reply","text":"..."} — responder al cliente.',
+      ...fichaLines,
       '- {"action":"update_lead","note":"...","reply":"..."} — guardar una nota del lead (si el cliente espera respuesta, incluye reply).',
       '- {"action":"move_stage","stage":"<nombre exacto de etapa>","reply":"..."} — mover el lead (si el cliente espera respuesta, incluye reply).',
       '- {"action":"handoff","reason":"...","farewell":"..."} — escalar a un humano (farewell opcional para despedirte).',
@@ -261,6 +288,7 @@ export function buildAgentSystemPrompt(input: {
       "- Si movés y además el cliente espera respuesta, usá `move_stage` CON `reply`: no elijas entre contestarle o moverlo.",
       ...agendaRules,
       ...consultaRules,
+      ...fichaRules,
       ...archivoRules,
       "- JSON puro, sin markdown ni texto adicional.",
     ].join("\n"),

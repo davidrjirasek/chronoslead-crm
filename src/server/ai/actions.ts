@@ -18,6 +18,25 @@ const baseActions = [
     stage: z.string().min(1),
     reply: z.string().optional(),
   }),
+  /**
+   * 171 — Guardar lo que la persona ya dijo.
+   *
+   * El agente de Cerritos pedía nombre del encargado, nombre del alumno,
+   * curso y plan —y la familia los daba— pero todo quedaba como texto suelto
+   * en la conversación: quien recibía la entrevista tenía que leer el chat
+   * entero para saber de qué grado era. La ficha del contacto existía desde
+   * hacía meses y el agente no la escribía.
+   *
+   * `nombre` va aparte de los datos porque no es un campo cualquiera: pisa el
+   * nombre del contacto, que hasta hoy era el del perfil de WhatsApp («Yoli»).
+   * Solo se manda cuando la persona dijo cómo se llama.
+   */
+  z.object({
+    action: z.literal("guardar_datos"),
+    datos: z.record(z.string().min(1), z.string()).optional(),
+    nombre: z.string().min(1).optional(),
+    reply: z.string().optional(),
+  }),
   z.object({
     action: z.literal("handoff"),
     reason: z.string().optional(),

@@ -26,6 +26,7 @@ import {
 } from "@/lib/time/calendar";
 import { addDaysISO, dayIsoInTz } from "@/lib/time/slots";
 import type { WeeklyHours } from "@/server/agenda/settings";
+import type { CampoEsperado } from "@/lib/bookings/resumen-de-ficha";
 import { cn } from "@/lib/utils";
 import { resourceColorClass } from "@/lib/resource-colors";
 import { AgendaList } from "./agenda-list";
@@ -84,12 +85,15 @@ export function BookingsClient({
   initialListTo,
   timezone: initialTimezone,
   weeklyHours: initialWeeklyHours,
+  camposEsperados,
 }: {
   initialView: CalendarView | null;
   initialDate: string;
   initialListTo: string | null;
   timezone: string;
   weeklyHours: WeeklyHours;
+  /** 171 — Los mismos campos que pide el formulario público. */
+  camposEsperados: CampoEsperado[];
 }) {
   // La vista se resuelve al montar (URL › última usada › tamaño de pantalla):
   // el servidor no sabe si esto es un celular.
@@ -510,6 +514,7 @@ export function BookingsClient({
           timezone={timezone}
           recursos={recursos}
           recursoFiltro={recursoFiltro}
+          camposEsperados={camposEsperados}
           onCancel={() => setCitaDraft(null)}
           onCreated={(day) => {
             setCitaDraft(null);

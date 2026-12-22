@@ -145,7 +145,10 @@ export async function tandaDeRecordatorios(
       // enviar se pierde UN recordatorio; si fuera al revés, un reinicio
       // repetiría el mensaje al cliente. Molestar dos veces a alguien es peor
       // que no avisarle, y el equipo tiene la cita en la agenda igual.
-      if (!cita.reminderTeamAt && cita.conversationId) {
+      // 171 — Antes exigía conversación, y las citas cargadas a mano o desde
+      // la landing no tienen: se quedaban sin recordatorio. Con el contacto
+      // alcanza, y el contacto siempre está.
+      if (!cita.reminderTeamAt && (cita.conversationId || cita.contactId)) {
         await db
           .update(schema.booking)
           .set({ reminderTeamAt: new Date() })
@@ -153,6 +156,7 @@ export async function tandaDeRecordatorios(
         await recordarAlEquipo({
           organizationId: cita.organizationId,
           conversationId: cita.conversationId,
+          contactId: cita.contactId,
           hora,
           etiqueta,
           enlace: cita.meetingLink,
@@ -169,6 +173,7 @@ export async function tandaDeRecordatorios(
         await recordarAlCliente({
           organizationId: cita.organizationId,
           conversationId: cita.conversationId,
+          contactId: cita.contactId,
           hora,
           enlace: cita.meetingLink,
         });

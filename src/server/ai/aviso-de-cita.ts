@@ -41,6 +41,37 @@ export const PLANTILLAS_CON_ENLACE = {
   agendada: "cita_agendada_equipo_con_enlace",
 } as const;
 
+/**
+ * 171 — La plantilla con los datos de la entrevista, en secciones.
+ *
+ * **Lo que Meta prohíbe es el salto de línea DENTRO de un valor**, no en el
+ * cuerpo de la plantilla. El cuerpo lo escribimos nosotros al crearla, así
+ * que puede tener títulos, negritas y emojis; los huecos llevan solo los
+ * valores. Esa distinción es la que deja que el aviso se parezca al correo
+ * que el cliente tenía antes en Go High Level en vez de ser un renglón.
+ *
+ * Se usa SOLO donde el negocio declaró qué datos espera y la plantilla está
+ * aprobada en su cuenta. En cualquier otro caso sale la de siempre: un aviso
+ * pobre es mucho mejor que ningún aviso.
+ *
+ * El cuerpo que hay que crear en Meta, con seis variables:
+ *
+ *     📅 *NUEVA ENTREVISTA AGENDADA*
+ *
+ *     👤 *DATOS DEL ENCARGADO*
+ *     {{1}}
+ *     📞 {{2}}
+ *
+ *     🎒 *DATOS DEL ALUMNO*
+ *     {{3}}
+ *
+ *     🕐 *DATOS DE LA ENTREVISTA*
+ *     {{4}}
+ *
+ *     Avisado a {{5}} · {{6}}
+ */
+export const PLANTILLA_CON_DATOS = "cita_agendada_equipo_datos" as const;
+
 export type EventoDeCita = keyof typeof PLANTILLAS_DE_CITA;
 
 /**
@@ -129,10 +160,24 @@ export function variablesDeCita(opts: {
   cuandoAntes?: string;
   /** 145 — El enlace de la reunión, cuando la plantilla lo lleva. */
   enlace?: string | null;
+  /**
+   * 171 — Los datos de ESTA entrevista, ya en el orden de los campos que el
+   * negocio espera. Presentes solo cuando sale la plantilla con secciones.
+   */
+  datos?: string[];
 }): string[] {
   const destino = opts.nombreDestino?.trim() || "equipo";
   const quien = nombreDelContacto(opts.nombreDelContacto);
   const tel = telefonoDelAviso(opts.telefonoDelContacto);
+
+  /**
+   * 171 — La plantilla con secciones: destinatario, encargado, teléfono, los
+   * campos del negocio en orden, y cuándo. El orden es contrato con lo que se
+   * creó en Meta; moverlo manda el curso donde va el plan y nadie avisa.
+   */
+  if (opts.datos) {
+    return [destino, quien, tel, ...opts.datos, opts.cuando];
+  }
 
   // 145 — «… para el {{3}}. Enlace de la reunión: {{4}}. Su teléfono es
   //  {{5}} …». El enlace va ANTES del teléfono: es lo que la persona
@@ -160,6 +205,7 @@ import { getDb } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { scoped } from "@/lib/db/tenant";
 import { normalizeMx } from "@/lib/meta/client";
+import { camposEsperados, limpiarValor } from "@/lib/bookings/resumen-de-ficha";
 import { getOrCreateContactByIdentity } from "@/server/inbox/identity";
 import { getOrCreateConversation } from "@/server/inbox/ingest";
 import { sendTemplate } from "@/server/whatsapp/templates";
@@ -191,10 +237,53 @@ async function plantillaAprobada(
   return filas[0] ?? null;
 }
 
+/**
+ * 171 — Qué datos espera este negocio y cuáles tiene esta persona.
+ *
+ * Devuelve un valor por campo esperado, EN ORDEN, porque ese orden es
+ * contrato con la plantilla que se creó en Meta. Un negocio que no declaró
+ * campos devuelve vacío y el aviso sale como siempre.
+ */
+async function datosDelNegocio(
+  organizationId: string,
+  ficha: unknown
+): Promise<{ clave: string; valor: unknown }[]> {
+  // En su propio try, y esto NO es decorativo: sin él, un fallo buscando los
+  // datos se comía el try grande de `avisarDeCita` y nadie recibía el aviso.
+  // Lo encontró `aviso-a-varios.test.ts` — un aviso pobre es mucho mejor que
+  // ningún aviso, y esta consulta es un lujo, no un requisito.
+  try {
+    const db = getDb();
+    const filas = await db
+      .select({ esperada: schema.agentProfile.fichaEsperada })
+      .from(schema.agentProfile)
+      .where(scoped(schema.agentProfile.organizationId, organizationId))
+      .limit(1);
+    const esperados = camposEsperados(filas[0]?.esperada);
+    if (esperados.length === 0) return [];
+    const f = (ficha ?? {}) as Record<string, unknown>;
+    return esperados.map((c) => ({ clave: c.clave, valor: f[c.clave] }));
+  } catch (err) {
+    console.warn(`[aviso-cita] no pude leer los datos del negocio: ${err}`);
+    return [];
+  }
+}
+
 export async function avisarDeCita(opts: {
   organizationId: string;
-  /** La conversación del CLIENTE: de ella salen nombre, teléfono y si es de prueba. */
-  conversationId: string;
+  /**
+   * La conversación del CLIENTE, cuando la cita nació de una.
+   *
+   * 171 — Dejó de ser obligatoria. Una cita cargada a mano o agendada desde la
+   * landing no tiene conversación, y durante dos días esas dos vías **no
+   * avisaron a nadie**: el aviso vivía en el camino del agente y se daba por
+   * hecho que estaba en el motor. Con `contactId` alcanza.
+   */
+  conversationId?: string | null;
+  /** De dónde sacar nombre y teléfono cuando no hay conversación. */
+  contactId?: string | null;
+  /** Una cita del Laboratorio jamás avisa; sin conversación lo dice la cita. */
+  isTest?: boolean;
   evento: EventoDeCita;
   cuando: string;
   cuandoAntes?: string;
@@ -202,6 +291,18 @@ export async function avisarDeCita(opts: {
   enlace?: string | null;
   /** 146 — De qué recurso es la cita: suma a sus destinatarios. */
   resourceId?: string | null;
+  /**
+   * 171 — Los datos de la entrevista, ya resueltos por quien llama: el campo
+   * y su valor, en el orden que espera la plantilla. Vacío o ausente y el
+   * aviso sale como siempre.
+   */
+  datos?: { clave: string; valor: unknown }[];
+  /**
+   * 171 — La ficha de ESTA cita, cuando la trae quien llama. Gana sobre la
+   * del contacto: un encargado con dos hijos tiene una ficha sola y dos
+   * entrevistas, y cada aviso tiene que hablar de SU alumno.
+   */
+  ficha?: unknown;
 }): Promise<void> {
   try {
     const db = getDb();
@@ -216,27 +317,54 @@ export async function avisarDeCita(opts: {
       .limit(1);
     const org = orgs[0];
 
-    const convs = await db
-      .select({
-        isTest: schema.conversation.isTest,
-        contactName: schema.contact.name,
-        contactPhone: schema.contact.phone,
-      })
-      .from(schema.conversation)
-      .innerJoin(
-        schema.contact,
-        eq(schema.contact.id, schema.conversation.contactId)
-      )
-      .where(
-        scoped(
-          schema.conversation.organizationId,
-          opts.organizationId,
-          eq(schema.conversation.id, opts.conversationId)
-        )
-      )
-      .limit(1);
-    const conv = convs[0];
+    const conv = opts.conversationId
+      ? (
+          await db
+            .select({
+              isTest: schema.conversation.isTest,
+              contactName: schema.contact.name,
+              contactPhone: schema.contact.phone,
+              // 171 — De acá salen el alumno, el curso y el plan.
+              ficha: schema.contact.ficha,
+            })
+            .from(schema.conversation)
+            .innerJoin(
+              schema.contact,
+              eq(schema.contact.id, schema.conversation.contactId)
+            )
+            .where(
+              scoped(
+                schema.conversation.organizationId,
+                opts.organizationId,
+                eq(schema.conversation.id, opts.conversationId)
+              )
+            )
+            .limit(1)
+        )[0]
+      : opts.contactId
+        ? (
+            await db
+              .select({
+                contactName: schema.contact.name,
+                contactPhone: schema.contact.phone,
+                ficha: schema.contact.ficha,
+              })
+              .from(schema.contact)
+              .where(
+                scoped(
+                  schema.contact.organizationId,
+                  opts.organizationId,
+                  eq(schema.contact.id, opts.contactId)
+                )
+              )
+              .limit(1)
+          )[0]
+        : undefined;
     if (!conv) return;
+
+    // Sin conversación, quien sabe si la cita es de prueba es la CITA, no el
+    // contacto: lo trae quien llama.
+    const esDePrueba = "isTest" in conv ? Boolean(conv.isTest) : (opts.isTest ?? false);
 
     // 146 — El de la organización más los del recurso, sin repetidos.
     const recurso = opts.resourceId
@@ -254,7 +382,7 @@ export async function avisarDeCita(opts: {
     if (
       !hayQueAvisarDeCita({
         telefonoDestino: destinatarios[0]?.phone,
-        esDePrueba: conv.isTest,
+        esDePrueba,
       })
     ) {
       return;
@@ -269,16 +397,34 @@ export async function avisarDeCita(opts: {
         ? PLANTILLAS_CON_ENLACE[opts.evento as keyof typeof PLANTILLAS_CON_ENLACE]
         : null;
 
-    const plantilla = conEnlace
-      ? (await plantillaAprobada(opts.organizationId, conEnlace)) ??
-        (await plantillaAprobada(
-          opts.organizationId,
-          PLANTILLAS_DE_CITA[opts.evento]
-        ))
-      : await plantillaAprobada(
-          opts.organizationId,
-          PLANTILLAS_DE_CITA[opts.evento]
-        );
+    /**
+     * 171 — La de secciones gana cuando hay datos Y está aprobada en esta
+     * cuenta. Si falta cualquiera de las dos, se cae a las de siempre: el
+     * aviso nunca deja de salir por esperar una revisión de Meta.
+     */
+    const datosDeLaCita =
+      opts.datos ??
+      (opts.evento === "agendada"
+        ? await datosDelNegocio(opts.organizationId, opts.ficha ?? conv.ficha)
+        : []);
+
+    const conDatos =
+      opts.evento === "agendada" && datosDeLaCita.length > 0
+        ? await plantillaAprobada(opts.organizationId, PLANTILLA_CON_DATOS)
+        : null;
+
+    const plantilla =
+      conDatos ??
+      (conEnlace
+        ? (await plantillaAprobada(opts.organizationId, conEnlace)) ??
+          (await plantillaAprobada(
+            opts.organizationId,
+            PLANTILLAS_DE_CITA[opts.evento]
+          ))
+        : await plantillaAprobada(
+            opts.organizationId,
+            PLANTILLAS_DE_CITA[opts.evento]
+          ));
 
     if (!plantilla) {
       console.warn(
@@ -287,6 +433,15 @@ export async function avisarDeCita(opts: {
       return;
     }
     const llevaEnlace = plantilla.name === conEnlace;
+    const llevaDatos = plantilla.name === PLANTILLA_CON_DATOS;
+    /**
+     * Un valor por campo esperado, en el MISMO orden en que se creó la
+     * plantilla. Lo que la familia no dijo se nombra —«no lo indicó»— en vez
+     * de mandar un hueco vacío, que además Meta rechaza.
+     */
+    const valoresDeLosDatos = datosDeLaCita.map(
+      (d) => limpiarValor(d.valor) || "no lo indicó"
+    );
 
     // 146 — Uno por uno, y cada uno en su propio try: que el aviso a Lea
     // falle no puede dejar sin aviso a Mariel ni a Samantha. Vale la misma
@@ -323,6 +478,7 @@ export async function avisarDeCita(opts: {
             cuando: opts.cuando,
             cuandoAntes: opts.cuandoAntes,
             enlace: llevaEnlace ? opts.enlace : null,
+            datos: llevaDatos ? valoresDeLosDatos : undefined,
           }),
         });
       } catch (err) {

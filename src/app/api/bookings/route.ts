@@ -67,6 +67,12 @@ const postSchema = z.discriminatedUnion("kind", [
      * Nulo o ausente = la agenda única de siempre.
      */
     resourceId: z.string().min(1).nullish(),
+    /**
+     * 171 — Los datos de ESTA entrevista —alumno, curso, plan—, los mismos
+     * que pide el formulario público. Se guardan en la cita, no en el
+     * contacto: un encargado con dos hijos son dos entrevistas.
+     */
+    datos: z.record(z.string().min(1).max(40), z.string().max(200)).optional(),
   }),
   z.object({
     kind: z.literal("block"),
@@ -111,6 +117,7 @@ export const POST = withAuth(async (session, req: Request) => {
       source: "manual",
       requireOffer: false,
       resourceId: body.data.resourceId ?? null,
+      datos: body.data.datos ?? null,
     });
     return Response.json(
       { booking: { id: result.booking.id }, ...bookingPayload(result) },

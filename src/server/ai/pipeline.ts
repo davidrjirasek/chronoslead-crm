@@ -50,6 +50,8 @@ import {
 } from "@/server/agenda/agent";
 import { proximaCitaDeLaConversacion } from "@/server/agenda/service";
 import { avisoDelTurnoDeAgenda } from "@/server/ai/aviso-de-cita";
+import { upsertFicha } from "@/server/bot/ficha";
+import { camposEsperados } from "@/lib/bookings/resumen-de-ficha";
 import { contenidoParaElModelo } from "@/server/ai/contenido";
 import { avisarAtencionHumana } from "@/server/ai/aviso-de-atencion";
 import { respuestaRescatable } from "@/server/ai/rescate";
@@ -426,6 +428,7 @@ export async function runAgentTurn(
         stages,
         agenda,
         recursos,
+        fichaEsperada: camposEsperados(profile.fichaEsperada),
         consulta: consulta
           ? {
               nombre: consulta.name,
@@ -695,6 +698,14 @@ export async function runAgentTurn(
       if (action.reply) await deliverReply(conversation, action.reply);
       return leido;
     }
+    case "guardar_datos": {
+      await guardarDatosDeLaPersona(organizationId, conversation.contactId, {
+        datos: action.datos,
+        nombre: action.nombre,
+      });
+      if (action.reply) await deliverReply(conversation, action.reply);
+      return leido;
+    }
     case "handoff": {
       if (action.farewell) {
         await deliverReply(conversation, action.farewell);
@@ -925,6 +936,40 @@ async function moveLeadToStage(
     // perdida, la puerta lo rechaza y el lead se queda donde está — mejor eso
     // que un motivo inventado.
   });
+}
+
+/**
+ * 171 — Lo que la persona dijo, guardado donde se lo encuentra después.
+ *
+ * Dos cosas distintas en una acción: los datos van a la ficha del contacto
+ * —la misma que escribe el formulario de la landing— y el nombre pisa el del
+ * contacto, que hasta hoy era el del perfil de WhatsApp.
+ *
+ * **El nombre solo se pisa si viene algo de verdad.** Un modelo que devuelve
+ * «el encargado» o «no lo dijo» como nombre deja la ficha peor que antes, así
+ * que se descarta lo vacío y lo absurdamente largo. Nada de esto puede tumbar
+ * el turno: si falla, se registra y la conversación sigue.
+ */
+async function guardarDatosDeLaPersona(
+  organizationId: string,
+  contactId: string,
+  input: { datos?: Record<string, string>; nombre?: string }
+): Promise<void> {
+  try {
+    const datos = input.datos ?? {};
+    if (Object.keys(datos).length > 0) {
+      await upsertFicha({ organizationId, contactId, ficha: datos });
+    }
+    const nombre = input.nombre?.trim();
+    if (nombre && nombre.length <= 120) {
+      await getDb()
+        .update(schema.contact)
+        .set({ name: nombre, updatedAt: new Date() })
+        .where(scoped(schema.contact.organizationId, organizationId, eq(schema.contact.id, contactId)));
+    }
+  } catch (err) {
+    console.warn(`[agenda] no pude guardar los datos de la persona: ${err}`);
+  }
 }
 
 async function appendLeadNote(

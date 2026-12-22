@@ -10,6 +10,7 @@ import {
   hayQueElegirAgenda,
   telefonoEnDigitos,
 } from "@/lib/bookings/cita-manual";
+import type { CampoEsperado } from "@/lib/bookings/resumen-de-ficha";
 
 /**
  * 169 — Cargar a mano una cita que llegó por fuera: una llamada, alguien que
@@ -37,6 +38,7 @@ export function CitaDialog({
   timezone,
   recursos,
   recursoFiltro,
+  camposEsperados,
   onCancel,
   onCreated,
 }: {
@@ -46,6 +48,12 @@ export function CitaDialog({
   recursos: RecursoDeCalendario[];
   /** El recurso que el operador ya está mirando en el calendario. */
   recursoFiltro: string | null;
+  /**
+   * 171 — Los MISMOS campos que pide el formulario público. Si acá se pidiera
+   * menos, media agenda tendría los datos y la otra media no, y el aviso al
+   * equipo saldría a medias según quién la cargó.
+   */
+  camposEsperados: CampoEsperado[];
   onCancel: () => void;
   onCreated: (day: string) => void;
 }) {
@@ -55,6 +63,7 @@ export function CitaDialog({
     agendaPorDefecto(recursos, recursoFiltro) ?? ""
   );
   const [notes, setNotes] = useState("");
+  const [datos, setDatos] = useState<Record<string, string>>({});
 
   const [busqueda, setBusqueda] = useState("");
   const [resultados, setResultados] = useState<Contacto[]>([]);
@@ -144,7 +153,8 @@ export function CitaDialog({
     const res = await fetch("/api/bookings", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(armado.cuerpo),
+      // Los datos viajan con la cita: son de ESTA entrevista, no del contacto.
+      body: JSON.stringify({ ...armado.cuerpo, datos }),
     }).catch(() => null);
     setBusy(false);
     if (res?.status !== 201) {
@@ -327,6 +337,20 @@ export function CitaDialog({
             </select>
           </div>
         )}
+
+        {camposEsperados.map((campo) => (
+          <div key={campo.clave} className="space-y-1.5">
+            <Label htmlFor={`cita-${campo.clave}`}>{campo.etiqueta}</Label>
+            <Input
+              id={`cita-${campo.clave}`}
+              maxLength={120}
+              value={datos[campo.clave] ?? ""}
+              onChange={(e) =>
+                setDatos((d) => ({ ...d, [campo.clave]: e.target.value }))
+              }
+            />
+          </div>
+        ))}
 
         <div className="space-y-1.5">
           <Label htmlFor="cita-nota">Nota (opcional)</Label>

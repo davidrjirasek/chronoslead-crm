@@ -119,6 +119,9 @@ export async function agendarAction(
       // El horario lo eligió de la disponibilidad que le mostramos, no de una
       // oferta hecha en una conversación.
       requireOffer: false,
+      // 171 — Los mismos campos que pide el formulario manual y que guarda el
+      // agente. Van en la cita: son de ESTA entrevista.
+      datos: { alumno: v.datos.alumno, grado: v.datos.grado, plan: v.datos.plan },
       notes: `Agendado por la familia desde la landing. Alumno: ${v.datos.alumno} · ${v.datos.grado} · ${v.datos.plan}`,
     });
 

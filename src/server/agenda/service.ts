@@ -1,6 +1,8 @@
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
+import { camposEsperados } from "@/lib/bookings/resumen-de-ficha";
+import { avisarDeCita } from "@/server/ai/aviso-de-cita";
 import { scoped } from "@/lib/db/tenant";
 import { labelInTz } from "@/lib/time/slots";
 import { CONNECTOR_META, type ConnectorId } from "@/lib/agenda-connectors";
@@ -114,6 +116,12 @@ export async function createSessionBooking(input: {
    * oferta previa, el recurso sale de la oferta, no de quien llama.
    */
   resourceId?: string | null;
+  /**
+   * 171 — Lo que hay que saber de ESTA entrevista: alumno, curso, plan. Se
+   * guarda en la cita, no en el contacto, porque un encargado con dos hijos
+   * son dos entrevistas distintas.
+   */
+  datos?: Record<string, unknown> | null;
 }): Promise<BookingResult> {
   const db = getDb();
   const settings = await getSettings(input.organizationId);
@@ -177,6 +185,11 @@ export async function createSessionBooking(input: {
     resourceId = elegida.resourceId ?? null;
   }
 
+  // 171 — Lo que se guarda en la cita: lo que trajo quien la crea o, si no
+  // trajo nada, una foto de la ficha del contacto.
+  const datosDeLaCita =
+    input.datos ?? (await fotoDeLaFicha(input.organizationId, input.contactId ?? null));
+
   const recurso: Recurso | null = resourceId
     ? await recursoPorId(input.organizationId, resourceId)
     : null;
@@ -239,6 +252,7 @@ export async function createSessionBooking(input: {
       });
       if (!sigueLibre) return null;
 
+
       return tx
         .insert(schema.booking)
         .values({
@@ -257,6 +271,11 @@ export async function createSessionBooking(input: {
           resourceId,
           isTest,
           notes: input.notes ?? null,
+          // 171 — Foto de los datos del alumno al momento de agendar. La ficha
+          // del contacto es una sola y un encargado puede tener dos hijos: sin
+          // esta copia, la segunda entrevista le pisaría los datos a la
+          // primera y el aviso saldría con el alumno equivocado.
+          datos: datosDeLaCita,
         })
         .returning();
     });
@@ -300,6 +319,30 @@ export async function createSessionBooking(input: {
 
   // Efectos secundarios: ninguno puede revertir la cita.
   const delivered = await deliverMeeting(booking, settings, contactName);
+
+  /**
+   * 171 — El aviso al equipo para las citas que NO agendó el agente.
+   *
+   * Vivía solo en el camino del agente, así que durante dos días una cita
+   * cargada a mano o agendada desde la landing **no le avisaba a nadie** —y
+   * se había prometido lo contrario—. El camino del agente sigue avisando
+   * desde el pipeline, que es donde tiene la etiqueta y el enlace del turno;
+   * acá se cubren los otros dos.
+   */
+  if (input.source !== "ai") {
+    await avisarDeCita({
+      organizationId: input.organizationId,
+      contactId,
+      isTest,
+      evento: "agendada",
+      ficha: datosDeLaCita,
+      cuando: labelInTz(slot.startUtc, settings.timezone),
+      enlace: delivered.meetingLink,
+      resourceId,
+    }).catch((err) => {
+      console.warn(`[agenda] no pude avisar de la cita: ${err}`);
+    });
+  }
   await advanceLeadStage(
     input.organizationId,
     contactId,
@@ -912,6 +955,51 @@ async function getContactName(
  * operación. Escribir el UPDATE aquí no truena, solo hace que las gráficas
  * mientan meses después — y hay un test de vigilancia que lo impide.
  */
+/**
+ * 171 — La foto de los datos del alumno al momento de agendar.
+ *
+ * Sale de la ficha del contacto, que es donde el agente los fue guardando, y
+ * se copia a la cita. Desde ese momento la cita tiene los suyos: si el mismo
+ * encargado vuelve por el segundo hijo, actualiza la ficha y la cita nueva se
+ * lleva los datos nuevos — la primera sigue con los de su alumno.
+ *
+ * Solo copia los campos que ESTE negocio espera. Uno que no configuró nada no
+ * guarda nada, y la columna queda nula como antes.
+ */
+async function fotoDeLaFicha(
+  organizationId: string,
+  contactId: string | null
+): Promise<Record<string, unknown> | null> {
+  if (!contactId) return null;
+  try {
+    const db = getDb();
+    const perfiles = await db
+      .select({ esperada: schema.agentProfile.fichaEsperada })
+      .from(schema.agentProfile)
+      .where(scoped(schema.agentProfile.organizationId, organizationId))
+      .limit(1);
+    const esperados = camposEsperados(perfiles[0]?.esperada);
+    if (esperados.length === 0) return null;
+
+    const filas = await db
+      .select({ ficha: schema.contact.ficha })
+      .from(schema.contact)
+      .where(scoped(schema.contact.organizationId, organizationId, eq(schema.contact.id, contactId)))
+      .limit(1);
+    const ficha = (filas[0]?.ficha ?? {}) as Record<string, unknown>;
+
+    const foto: Record<string, unknown> = {};
+    for (const campo of esperados) {
+      if (ficha[campo.clave] !== undefined) foto[campo.clave] = ficha[campo.clave];
+    }
+    return Object.keys(foto).length > 0 ? foto : null;
+  } catch (err) {
+    // Una foto que falla no puede impedir una cita.
+    console.warn(`[agenda] no pude copiar la ficha a la cita: ${err}`);
+    return null;
+  }
+}
+
 async function advanceLeadStage(
   organizationId: string,
   contactId: string,
