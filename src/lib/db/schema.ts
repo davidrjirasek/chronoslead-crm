@@ -105,6 +105,17 @@ export const organization = pgTable("organization", {
   alertPhone: text("alert_phone"),
   alertName: text("alert_name"),
   /**
+   * 174 — Quién tiene que cargar la inversión en pauta de este cliente.
+   *
+   * Es lo ÚNICO que permite recordarle a alguien que NO cargó: sin fila
+   * cargada no hay de dónde deducir el nombre. Va aparte de «quién cargó cada
+   * fila», que sale de la sesión y es histórico.
+   *
+   * NULL = nadie designado, y entonces no se recuerda a nadie: molestar al
+   * dueño por algo que quizá no le toca enseña a ignorar los avisos.
+   */
+  adSpendOwnerId: text("ad_spend_owner_id"),
+  /**
    * 146: si ESTA organización usa agenda por recurso. Apagado —el default— se
    * comporta exactamente como antes de la 146: una agenda, un destinatario de
    * aviso, ni una pantalla nueva.
@@ -1449,6 +1460,45 @@ export const conversionEvent = pgTable(
       t.createdAt
     ),
   ]
+);
+
+/**
+ * 174 — Cuánto se invirtió en pauta y en qué periodo.
+ *
+ * La spec 019 dejó el gasto fuera de Resultados a propósito: pedía la API de
+ * Marketing de Meta y el producto no quería esa dependencia. Esto lo trae a
+ * mano, sin terceros. Cuando exista el conector, reemplaza la carga manual
+ * sin cambiar el tablero.
+ *
+ * Por PERIODO y no por campaña: la pregunta que el dueño quiere responder es
+ * «invertí X este mes, gané Y». Por campaña multiplica el trabajo de quien
+ * pauta, y el retorno por anuncio se puede agregar después — la atribución
+ * por anuncio ya existe.
+ */
+export const adSpend = pgTable(
+  "ad_spend",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** Día del negocio, YYYY-MM-DD. Inclusivo. */
+    startDay: text("start_day").notNull(),
+    /** Inclusivo. NULL = la pauta sigue corriendo. */
+    endDay: text("end_day"),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull(),
+    /** Qué campaña o para qué, en las palabras de quien lo cargó. */
+    note: text("note"),
+    /**
+     * Quién lo cargó. Sale de la sesión, nadie lo elige. Sin referencia dura
+     * a `user`: borrar a una persona no puede borrar la historia del gasto.
+     */
+    loadedByUserId: text("loaded_by_user_id"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("ad_spend_org_idx").on(t.organizationId, t.startDay)]
 );
 
 /** Conexión del negocio con su dataset de Meta (token cifrado en reposo). */

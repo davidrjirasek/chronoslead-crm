@@ -209,8 +209,36 @@ llamada **«Cliente»**, el nombre por defecto. Para un colegio debería decir
 «Matriculado» o «Inscripto» — se cambia en el Pipeline en diez segundos y
 mejora este botón, el tablero y los avisos de una sola vez.
 
-**Lo que sigue, en orden:** la carga de inversión, los dos recordatorios por
-WhatsApp, y sacar las citas de la sección del agente.
+**Paso 3 · La carga de inversión (23-dic).** HECHO.
+
+En **Ajustes → Anuncios**, debajo de lo de conversiones: desde, hasta (vacío =
+sigue corriendo), monto y para qué campaña. La tabla muestra cada carga con
+**quién la hizo**, que sale de la sesión y nadie elige.
+
+Y aparte, el **responsable**: se elige una vez de la lista del equipo. Es lo
+único que permite recordarle a alguien que NO cargó —sin fila no hay nombre
+que deducir— y es la pieza que necesita el recordatorio del paso 4. «Nadie: no
+recordar» es una opción legítima y es el valor por defecto.
+
+- `ad_spend` + `organization.ad_spend_owner_id` (migración `0043`).
+- `src/server/ads/inversion.ts` — el cruce de periodos es por solapamiento, no
+  por pertenencia: una pauta del 1 al 31 cuenta cuando se miran «los últimos 7
+  días». No se prorratea por días: daría un número más fino y menos
+  comprobable a mano.
+- Monedas distintas **no se suman**: se cuentan aparte para que el tablero
+  pueda avisar en vez de mostrar un total que no significa nada.
+- `GET/POST/PUT/DELETE /api/settings/inversion`.
+
+Probado en vivo: cargar, ver la fila con «cargó David», elegir responsable y
+que siga elegido tras recargar.
+
+**Nota de acople:** la pantalla Ajustes → Anuncios solo existe con la bandera
+`ATRIBUCION`. Los tres clientes con campaña activa la tienen encendida, así
+que no estorba hoy; si algún día un cliente pauta sin atribución, la sección
+de inversión habría que sacarla de esa pantalla.
+
+**Lo que sigue, en orden:** los dos recordatorios por WhatsApp, el tablero
+Invertido · Ganado · Retorno, y sacar las citas de la sección del agente.
 
 ## Cómo se comprueba
 
