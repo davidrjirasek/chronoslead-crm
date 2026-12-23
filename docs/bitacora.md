@@ -4373,6 +4373,51 @@ de preguntar en genérico si busca moto o bici. Pendiente de medir cuántas de
 las 65 venían de un anuncio: ahí el agente ya tiene el dato y no lo usa.
 
 
+### El anuncio en estados: la mejor fuente de Blulory es la que entra ciega (2026-12-23)
+
+Medición completa del caso de los videos reenviados, con la foto ANTES del
+parche para poder comparar dentro de una semana.
+
+**Qué era.** La captura del cliente —su WhatsApp, por coexistencia— mostró la
+tarjeta «Anuncio en estados». La pauta de Meta usa la ubicación **Estados de
+WhatsApp**: la persona ve el aviso en un estado, toca, y el chat abre con esa
+tarjeta adelante. Ese mensaje llega como `type: "unsupported"`, sin archivo,
+sin texto y sin miniatura, y **sin atribución**: de las 65 conversaciones, 0
+tienen anuncio asociado. Por Zernio el anuncio viaja en `conversation.started`
+y eso es de Click-to-WhatsApp; el de estados no pasa por ahí. No son leads
+orgánicos: son **pagos entrando por una puerta que la API no sabe leer**.
+
+**Los tres grupos de la bandeja, al 23-dic:**
+
+| Grupo | Total | Escribió una sola vez | Fue a una persona |
+|---|---|---|---|
+| A · Estados (ciegas) | 65 | 11 · **17 %** | 25 · **38 %** |
+| B · Anuncio con clic | 228 | 71 · **31 %** | 38 · **17 %** |
+| C · Resto | 147 | 54 · **37 %** | 19 · **13 %** |
+
+**Lo que dice, y es contraintuitivo:** el tráfico de Estados **abandona la
+mitad** que el de clic (17 % contra 31 %) — es el más pegajoso de los tres —
+pero cuesta **más del doble de atención humana** (38 % contra 17 %). Con la
+tasa de B, esas 65 habrían derivado unas 11 veces; derivaron 25. Catorce
+conversaciones de más sobre los vendedores.
+
+**Decisión: NO se toca la campaña.** La ubicación trae el mejor tráfico; lo que
+falla es que el agente arranca sin saber de qué le hablan. Parche cargado el
+mismo día en las Instrucciones de Blulory (pedir el nombre del modelo en vez
+de preguntar en genérico si busca moto o bici).
+
+**Qué revisar el 30-dic:** el 38 % de derivación del grupo A. Si baja hacia el
+17 % de B, el parche alcanzó. Si no se mueve, recién ahí vale discutir la
+campaña — sabiendo que sería apagar la mejor fuente. Las consultas están en
+esta conversación; se corren contra `spsijk9pisktbkxoqqerlhcw` / base
+`blulory`.
+
+**Ojo con una trampa de medición:** «se cortaron» se puede definir de dos
+maneras y dan distinto. «No volvió a escribir después del reenvío» da 20 de
+65; «escribió una sola vez en toda la conversación» da 11. La segunda es la
+que se puede comparar entre grupos, y es la de la tabla.
+
+
 ### Pendiente
 
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172
