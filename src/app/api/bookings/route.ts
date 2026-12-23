@@ -8,6 +8,8 @@ import {
   listPendingOutcome,
 } from "@/server/agenda/queries";
 import { getSettings } from "@/server/agenda/settings";
+import { etapaGanadaDe } from "@/server/leads/etapa-ganada";
+import { getBranding } from "@/server/branding";
 import { createBlock, createSessionBooking } from "@/server/agenda/service";
 import { bookingErrorResponse, bookingPayload } from "@/server/agenda/http";
 import { recursosActivos } from "@/server/agenda/recursos";
@@ -38,8 +40,20 @@ export const GET = withAuth(async (session, req: Request) => {
    */
   if (url.searchParams.get("pendientes") === "1") {
     const settings = await getSettings(session.organizationId);
-    const bookings = await listPendingOutcome(session.organizationId, settings);
-    return Response.json({ bookings, timezone: settings.timezone });
+    const [bookings, ganada, branding] = await Promise.all([
+      listPendingOutcome(session.organizationId, settings),
+      etapaGanadaDe(session.organizationId),
+      getBranding(session.organizationId),
+    ]);
+    // 174 — La etapa ganada viaja con su NOMBRE: el botón dice «Cliente» o
+    // «Matriculado» según cómo la haya llamado cada negocio en su Pipeline, y
+    // así la pregunta tiene sentido en cada casa sin configurar nada aparte.
+    return Response.json({
+      bookings,
+      timezone: settings.timezone,
+      etapaGanada: ganada,
+      moneda: branding.currency,
+    });
   }
 
   const query = parseRangeQuery(url.searchParams.get("from"), url.searchParams.get("to"));

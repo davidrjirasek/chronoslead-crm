@@ -30,6 +30,12 @@ export type BookingListItem = {
   resourceId: string | null;
 };
 
+/**
+ * 174 — Una cita que espera desenlace, con el trato de esa persona pegado:
+ * desde la misma fila se marca si asistió y si terminó en venta.
+ */
+export type CitaPendiente = BookingListItem & { leadId: string | null };
+
 /** Tope del listado sin rango: el de siempre, que leen los guiones E2E. */
 export const LIST_LIMIT = 200;
 
@@ -98,9 +104,27 @@ export const PENDIENTES_LIMIT = 100;
 export async function listPendingOutcome(
   organizationId: string,
   settings?: CalendarSettings
-): Promise<BookingListItem[]> {
+): Promise<CitaPendiente[]> {
   const resolved = settings ?? (await getSettings(organizationId));
-  const rows = await baseQuery()
+  const rows = await getDb()
+    .select({
+      booking: schema.booking,
+      contactId: schema.contact.id,
+      contactName: schema.contact.name,
+      /**
+       * 174 — El trato de esa persona, para poder marcarlo como ganado desde
+       * la misma fila. El más reciente: si tiene dos, el que está en juego es
+       * el último que se abrió.
+       */
+      leadId: sql<string | null>`(
+        select l.id from ${schema.lead} l
+        where l.contact_id = ${schema.booking.contactId}
+          and l.organization_id = ${organizationId}
+        order by l.created_at desc limit 1
+      )`,
+    })
+    .from(schema.booking)
+    .leftJoin(schema.contact, eq(schema.booking.contactId, schema.contact.id))
     .where(
       scoped(
         schema.booking.organizationId,
@@ -113,7 +137,10 @@ export async function listPendingOutcome(
     )
     .orderBy(desc(schema.booking.scheduledAt))
     .limit(PENDIENTES_LIMIT);
-  return rows.map((r) => toListItem(r, resolved.timezone));
+  return rows.map((r) => ({
+    ...toListItem(r, resolved.timezone),
+    leadId: r.leadId ?? null,
+  }));
 }
 
 /**

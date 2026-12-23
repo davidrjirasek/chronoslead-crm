@@ -182,8 +182,34 @@ clic, sin abrir nada.
 Probado en vivo con seis citas vencidas sembradas: el aviso aparece solo, dice
 cuántas son, marcar una la saca de la lista, y tras recargar sigue cerrada.
 
-**Lo que sigue, en orden:** el paso «¿Se inscribió?» después de «Asistió» (es
-el puente a la plata), la carga de inversión, los dos recordatorios por
+**Paso 2 · «¿Cómo terminó?», el puente a la plata (23-dic).** HECHO.
+
+Una entrevista no termina en «asistió»: termina en venta o no. Ahora la fila
+hace las DOS preguntas, una después de la otra, sin salir del panel. Al marcar
+«Asistió», la misma fila pregunta cómo terminó y ofrece el monto.
+
+**El botón lleva el nombre que cada negocio le puso a su etapa ganada.** No
+hizo falta configuración nueva: el Pipeline ya es personalizable y cada
+organización ya nombra su etapa. Lo que faltaba era usar ese nombre fuera del
+tablero (`etapaGanadaDe()` en `src/server/leads/etapa-ganada.ts`). Eso cumple
+el pedido del dueño —cada cliente con su sentido, no una constante— sin
+agregar una pantalla de ajustes.
+
+Se reusa `PATCH /api/pipeline/leads/:id`, que mueve de etapa y guarda el monto
+en UN update: capturar la venta no puede dejar un estado a medias si el
+segundo viaje falla.
+
+**Una trampa que costó un rato:** al marcar «Asistió», la pantalla recargaba
+la lista de pendientes y la fila desaparecía justo cuando tenía que hacer la
+segunda pregunta. El panel ya NO pasa por `act()`; refresca el calendario pero
+no su propia lista, y las filas resueltas se ocultan en memoria.
+
+**Pendiente de producto, no de código:** Cerritos tiene su etapa ganada
+llamada **«Cliente»**, el nombre por defecto. Para un colegio debería decir
+«Matriculado» o «Inscripto» — se cambia en el Pipeline en diez segundos y
+mejora este botón, el tablero y los avisos de una sola vez.
+
+**Lo que sigue, en orden:** la carga de inversión, los dos recordatorios por
 WhatsApp, y sacar las citas de la sección del agente.
 
 ## Cómo se comprueba

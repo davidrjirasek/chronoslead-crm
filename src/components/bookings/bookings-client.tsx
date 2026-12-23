@@ -34,6 +34,7 @@ import { BlockDialog } from "./block-dialog";
 import { BookingDrawer, type ActResult } from "./booking-drawer";
 import { CitaDialog } from "./cita-dialog";
 import { PendientesPanel } from "./pendientes-panel";
+import type { CitaPendiente } from "@/server/agenda/queries";
 import type { Booking } from "./booking-look";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { MonthGrid } from "./month-grid";
@@ -120,7 +121,9 @@ export function BookingsClient({
   const [recursoFiltro, setRecursoFiltro] = useState<string | null>(null);
   /** 174 — Las citas que ya pasaron y nadie cerró. Viven fuera del rango que
    *  se está mirando: justamente por eso se pierden de vista. */
-  const [pendientes, setPendientes] = useState<Booking[]>([]);
+  const [pendientes, setPendientes] = useState<CitaPendiente[]>([]);
+  const [etapaGanada, setEtapaGanada] = useState<{ id: string; name: string } | null>(null);
+  const [moneda, setMoneda] = useState("USD");
   const seq = useRef(0);
 
   useEffect(() => {
@@ -182,8 +185,14 @@ export function BookingsClient({
     // Un fallo acá no puede tapar el calendario: se sigue sin el aviso.
     const res = await fetch("/api/bookings?pendientes=1").catch(() => null);
     if (!res?.ok) return;
-    const data = (await res.json().catch(() => null)) as { bookings?: Booking[] } | null;
+    const data = (await res.json().catch(() => null)) as {
+      bookings?: CitaPendiente[];
+      etapaGanada?: { id: string; name: string } | null;
+      moneda?: string;
+    } | null;
     setPendientes(data?.bookings ?? []);
+    setEtapaGanada(data?.etapaGanada ?? null);
+    if (data?.moneda) setMoneda(data.moneda);
   }, []);
 
   const reload = useCallback(async () => {
@@ -337,8 +346,12 @@ export function BookingsClient({
     return { day: base, time: hhmm(start) };
   }
 
-  async function act(b: Booking, body: Record<string, unknown>): Promise<ActResult> {
-    const res = await fetch(`/api/bookings/${b.id}`, {
+  /** El PATCH pelado, sin recargar nada. */
+  async function patchBooking(
+    id: string,
+    body: Record<string, unknown>
+  ): Promise<ActResult> {
+    const res = await fetch(`/api/bookings/${id}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -349,8 +362,13 @@ export function BookingsClient({
       } | null;
       return { ok: false, message: data?.error?.message ?? "No se pudo completar la acción" };
     }
-    await reload();
     return { ok: true };
+  }
+
+  async function act(b: Booking, body: Record<string, unknown>): Promise<ActResult> {
+    const r = await patchBooking(b.id, body);
+    if (r.ok) await reload();
+    return r;
   }
 
   if (!view || !range || !today) {
@@ -385,13 +403,33 @@ export function BookingsClient({
 
       <PendientesPanel
         pendientes={pendientes}
+        etapaGanada={etapaGanada}
+        moneda={moneda}
         onMarcar={async (id, status) => {
-          const cita = pendientes.find((p) => p.id === id);
-          if (!cita) return false;
-          const r = await act(cita, { action: "status", status });
-          if (r.ok) setPendientes((xs) => xs.filter((x) => x.id !== id));
-          else setNotice(r.message);
+          /**
+           * 174 — A propósito NO pasa por `act()`: ese recarga la lista de
+           * pendientes, y la fila desaparecería justo cuando tiene que
+           * preguntar si terminó en venta. El calendario sí se refresca.
+           */
+          const r = await patchBooking(id, { action: "status", status });
+          if (!r.ok) setNotice(r.message);
+          else if (rangeRef.current) void load(rangeRef.current);
           return r.ok;
+        }}
+        onGanado={async (leadId, amountCents) => {
+          // 174 — Se reusa la puerta del Pipeline, que mueve de etapa y
+          // guarda el monto en UN update: capturar la venta no puede dejar un
+          // estado a medias si el segundo viaje falla.
+          const res = await fetch(`/api/pipeline/leads/${leadId}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ stageId: etapaGanada?.id, amountCents }),
+          }).catch(() => null);
+          if (!res?.ok) {
+            setNotice("No se pudo registrar la venta");
+            return false;
+          }
+          return true;
         }}
       />
 
