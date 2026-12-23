@@ -179,12 +179,18 @@ export function CitaDialog({
       aria-labelledby="agendar-titulo"
       onClick={onCancel}
     >
+      {/* Tres filas: cabecera, cuerpo y pie. El cuerpo es lo ÚNICO que
+          scrollea, así que el título y el botón «Agendar» nunca se van de la
+          pantalla. Antes era una sola caja centrada sin alto máximo: en una
+          ventana baja sobresalía por arriba y por abajo, y como la capa de
+          fondo es «fixed» no había dónde scrollear — el botón quedaba
+          inalcanzable y la cita no se podía cargar desde esa pantalla. */}
       <form
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm space-y-4 rounded-lg border bg-popover p-5 shadow-pop"
+        className="flex max-h-full w-full max-w-sm flex-col overflow-hidden rounded-lg border bg-popover shadow-pop"
       >
-        <div>
+        <div className="shrink-0 px-5 pb-4 pt-5">
           <h3 id="agendar-titulo" className="text-[16px] font-bold">
             Agendar cita
           </h3>
@@ -193,198 +199,206 @@ export function CitaDialog({
           </p>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="cita-contacto">¿A quién?</Label>
-          {elegido ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
-              <span className="truncate">
-                {etiqueta(elegido)}
-                {elegido.phone && elegido.name ? (
-                  <span className="text-text-3"> · {elegido.phone}</span>
-                ) : null}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setElegido(null);
-                  setBusqueda("");
-                }}
-              >
-                Cambiar
-              </Button>
-            </div>
-          ) : creando ? (
-            <div className="space-y-2">
-              <Input
-                aria-label="Nombre del contacto"
-                placeholder="Nombre y apellido"
-                maxLength={120}
-                value={nuevoNombre}
-                onChange={(e) => setNuevoNombre(e.target.value)}
-              />
-              <Input
-                aria-label="Teléfono del contacto"
-                placeholder="595 981 123456"
-                value={nuevoTelefono}
-                onChange={(e) => setNuevoTelefono(e.target.value)}
-              />
-              <p className="text-xs text-text-3">
-                Con código de país (595 en Paraguay). Escribilo como quieras:
-                los espacios y el + se limpian solos.
-              </p>
-              <div className="flex gap-2">
-                <Button type="button" size="sm" disabled={busy} onClick={crearContacto}>
-                  Crear y elegir
-                </Button>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="cita-contacto">¿A quién?</Label>
+            {elegido ? (
+              <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+                <span className="truncate">
+                  {etiqueta(elegido)}
+                  {elegido.phone && elegido.name ? (
+                    <span className="text-text-3"> · {elegido.phone}</span>
+                  ) : null}
+                </span>
                 <Button
                   type="button"
-                  size="sm"
                   variant="ghost"
-                  onClick={() => setCreando(false)}
+                  size="sm"
+                  onClick={() => {
+                    setElegido(null);
+                    setBusqueda("");
+                  }}
                 >
-                  Volver a buscar
+                  Cambiar
                 </Button>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Input
-                id="cita-contacto"
-                placeholder="Buscar por nombre o teléfono"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
-              {busqueda.trim().length >= MIN_BUSQUEDA && (
-                <div className="max-h-44 overflow-y-auto rounded-md border">
-                  {buscando && resultados.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-text-3">Buscando…</p>
-                  ) : resultados.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-text-3">Nadie con ese nombre.</p>
-                  ) : (
-                    resultados.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setElegido(c)}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
-                      >
-                        <span className="truncate">{etiqueta(c)}</span>
-                        {c.phone && c.name ? (
-                          <span className="shrink-0 text-xs text-text-3">{c.phone}</span>
-                        ) : null}
-                      </button>
-                    ))
-                  )}
+            ) : creando ? (
+              <div className="space-y-2">
+                <Input
+                  aria-label="Nombre del contacto"
+                  placeholder="Nombre y apellido"
+                  maxLength={120}
+                  value={nuevoNombre}
+                  onChange={(e) => setNuevoNombre(e.target.value)}
+                />
+                <Input
+                  aria-label="Teléfono del contacto"
+                  placeholder="595 981 123456"
+                  value={nuevoTelefono}
+                  onChange={(e) => setNuevoTelefono(e.target.value)}
+                />
+                <p className="text-xs text-text-3">
+                  Con código de país (595 en Paraguay). Escribilo como quieras:
+                  los espacios y el + se limpian solos.
+                </p>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" disabled={busy} onClick={crearContacto}>
+                    Crear y elegir
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setCreando(false)}
+                  >
+                    Volver a buscar
+                  </Button>
                 </div>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setCreando(true);
-                  setNuevoNombre(busqueda.trim());
-                  setError(null);
-                }}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Input
+                  id="cita-contacto"
+                  placeholder="Buscar por nombre o teléfono"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                />
+                {busqueda.trim().length >= MIN_BUSQUEDA && (
+                  <div className="max-h-44 overflow-y-auto rounded-md border">
+                    {buscando && resultados.length === 0 ? (
+                      <p className="px-3 py-2 text-sm text-text-3">Buscando…</p>
+                    ) : resultados.length === 0 ? (
+                      <p className="px-3 py-2 text-sm text-text-3">Nadie con ese nombre.</p>
+                    ) : (
+                      resultados.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setElegido(c)}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
+                        >
+                          <span className="truncate">{etiqueta(c)}</span>
+                          {c.phone && c.name ? (
+                            <span className="shrink-0 text-xs text-text-3">{c.phone}</span>
+                          ) : null}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setCreando(true);
+                    setNuevoNombre(busqueda.trim());
+                    setError(null);
+                  }}
+                >
+                  No está: crearlo
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="cita-dia">Día</Label>
+              <Input
+                id="cita-dia"
+                type="date"
+                required
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cita-hora">Hora</Label>
+              <Input
+                id="cita-hora"
+                type="time"
+                required
+                step={300}
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {hayQueElegirAgenda(recursos) && (
+            <div className="space-y-1.5">
+              <Label htmlFor="cita-recurso">¿Con quién?</Label>
+              <select
+                id="cita-recurso"
+                value={resourceId}
+                onChange={(e) => setResourceId(e.target.value)}
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:border-brand focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-soft"
               >
-                No está: crearlo
-              </Button>
+                <option value="">Sin asignar</option>
+                {recursos.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
-        </div>
 
-        <div className="grid grid-cols-2 gap-3">
+          {camposEsperados.map((campo) => (
+            <div key={campo.clave} className="space-y-1.5">
+              <Label htmlFor={`cita-${campo.clave}`}>{campo.etiqueta}</Label>
+              <Input
+                id={`cita-${campo.clave}`}
+                maxLength={120}
+                value={datos[campo.clave] ?? ""}
+                onChange={(e) =>
+                  setDatos((d) => ({ ...d, [campo.clave]: e.target.value }))
+                }
+              />
+            </div>
+          ))}
+
           <div className="space-y-1.5">
-            <Label htmlFor="cita-dia">Día</Label>
+            <Label htmlFor="cita-nota">Nota (opcional)</Label>
             <Input
-              id="cita-dia"
-              type="date"
-              required
-              value={day}
-              onChange={(e) => setDay(e.target.value)}
+              id="cita-nota"
+              value={notes}
+              maxLength={200}
+              placeholder="Llamó por teléfono; viene con el alumno"
+              onChange={(e) => setNotes(e.target.value)}
             />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cita-hora">Hora</Label>
-            <Input
-              id="cita-hora"
-              type="time"
-              required
-              step={300}
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-            />
-          </div>
-        </div>
 
-        {hayQueElegirAgenda(recursos) && (
-          <div className="space-y-1.5">
-            <Label htmlFor="cita-recurso">¿Con quién?</Label>
-            <select
-              id="cita-recurso"
-              value={resourceId}
-              onChange={(e) => setResourceId(e.target.value)}
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:border-brand focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-soft"
-            >
-              <option value="">Sin asignar</option>
-              {recursos.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {camposEsperados.map((campo) => (
-          <div key={campo.clave} className="space-y-1.5">
-            <Label htmlFor={`cita-${campo.clave}`}>{campo.etiqueta}</Label>
-            <Input
-              id={`cita-${campo.clave}`}
-              maxLength={120}
-              value={datos[campo.clave] ?? ""}
-              onChange={(e) =>
-                setDatos((d) => ({ ...d, [campo.clave]: e.target.value }))
-              }
-            />
-          </div>
-        ))}
-
-        <div className="space-y-1.5">
-          <Label htmlFor="cita-nota">Nota (opcional)</Label>
-          <Input
-            id="cita-nota"
-            value={notes}
-            maxLength={200}
-            placeholder="Llamó por teléfono; viene con el alumno"
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </div>
-
-        <p className="text-xs text-text-3">
-          Hora de la zona del negocio ({timezone}). La duración es la de la agenda.
-        </p>
-
-        {error && (
-          <p role="alert" className="text-sm text-danger-text">
-            {error}
+          <p className="text-xs text-text-3">
+            Hora de la zona del negocio ({timezone}). La duración es la de la
+            agenda.
           </p>
-        )}
+        </div>
 
-        {/* Un solo camino. Hubo una versión con «bloquear en vez de agendar»
-            acá mismo y se quitó: un botón que lleva a OTRA acción, al lado del
-            que confirma, es donde la gente se equivoca de clic — y equivocarse
-            acá significa bloquear un horario creyendo que agendó. Bloquear
-            está a un clic en la barra. */}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={busy || !elegido || !day || !time}>
-            {busy ? "Agendando…" : "Agendar"}
-          </Button>
+        {/* El error vive en el pie, no en el cuerpo: aparece al apretar
+            «Agendar», y si scrolleara con el formulario podría quedar fuera de
+            la vista justo cuando hay que leerlo. */}
+        <div className="shrink-0 space-y-3 border-t px-5 pb-5 pt-4">
+          {error && (
+            <p role="alert" className="text-sm text-danger-text">
+              {error}
+            </p>
+          )}
+
+          {/* Un solo camino. Hubo una versión con «bloquear en vez de agendar»
+              acá mismo y se quitó: un botón que lleva a OTRA acción, al lado
+              del que confirma, es donde la gente se equivoca de clic — y
+              equivocarse acá significa bloquear un horario creyendo que
+              agendó. Bloquear está a un clic en la barra. */}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={busy || !elegido || !day || !time}>
+              {busy ? "Agendando…" : "Agendar"}
+            </Button>
+          </div>
         </div>
       </form>
     </div>

@@ -70,20 +70,22 @@ const req = ctx.request;
 await ctx.route("**/api/events*", (route) => route.abort());
 
 console.log("== Setup ==");
+// En la edición cloud el alta por `sign-up` está cerrada y cada organización
+// vive en su subdominio, así que la cuenta se pasa por entorno:
+//   ORG_ADMIN_EMAIL=... pnpm acceso   (genera el enlace y fija la contraseña)
+//   APP_BASE_URL=http://alfa.lvh.me:3000 E2E_EMAIL=... E2E_PASSWORD=... node ...
+const CORREO = process.env.E2E_EMAIL ?? "e2e@vocero.test";
+const CONTRASENA = process.env.E2E_PASSWORD ?? "password-e2e-123";
 let r = await req.post(`${BASE}/api/auth/sign-up/email`, {
   headers: { origin: BASE },
-  data: {
-    email: "e2e@vocero.test",
-    password: "password-e2e-123",
-    name: "Operador E2E",
-  },
+  data: { email: CORREO, password: CONTRASENA, name: "Operador E2E" },
 });
 if (!r.ok())
   r = await req.post(`${BASE}/api/auth/sign-in/email`, {
     headers: { origin: BASE },
-    data: { email: "e2e@vocero.test", password: "password-e2e-123" },
+    data: { email: CORREO, password: CONTRASENA },
   });
-ok("login", r.ok());
+ok("login", r.ok(), `${r.status()}`);
 await req.put(`${BASE}/api/settings/whatsapp`, {
   data: { wabaId: "WABA-RESP", phoneNumberId: PN, token: "tok-resp" },
 });
@@ -481,6 +483,71 @@ ok(
   JSON.stringify(franja)
 );
 await desk.screenshot({ path: `${SHOTS}/phone-inbox-oscuro.png` });
+
+/* ---------------------------------------------------------------------------
+ * El diálogo de «Agendar cita» en una ventana baja.
+ *
+ * El caso real que lo pidió: una laptop con la ventana a unos 670 px de alto.
+ * El diálogo medía más que la pantalla, sobresalía por arriba y por abajo, y
+ * como la capa de fondo es `fixed` no había dónde scrollear: el título quedaba
+ * cortado y el botón «Agendar» fuera de alcance — o sea, la cita NO se podía
+ * cargar desde esa pantalla.
+ *
+ * Acá la ventana se achica a propósito mucho más que eso: así el caso se
+ * reproduce siempre, y no solo en la altura exacta de una laptop.
+ * ------------------------------------------------------------------------- */
+console.log("== Agendar cita en una ventana baja ==");
+await req.get(`${BASE}/bookings`, { timeout: 180000 });
+const ventanaBaja = await ctx.newPage();
+await ventanaBaja.route("**/api/events*", (route) => route.abort());
+await ventanaBaja.setViewportSize({ width: 1100, height: 420 });
+await ventanaBaja.goto(`${BASE}/bookings`, { waitUntil: "domcontentloaded" });
+await ventanaBaja.getByRole("button", { name: "Agendar cita" }).click();
+const citaDlg = ventanaBaja.getByRole("dialog");
+await citaDlg.waitFor({ timeout: 20000 });
+
+/** ¿Se ve entraEntero, dentro de la ventana? */
+const entraEntero = (loc) =>
+  loc.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return r.height > 0 && r.top >= -1 && r.bottom <= window.innerHeight + 1;
+  });
+
+ok(
+  "el título «Agendar cita» no queda cortado arriba",
+  await entraEntero(citaDlg.getByRole("heading", { name: "Agendar cita" }))
+);
+const btnAgendar = citaDlg.getByRole("button", { name: "Agendar", exact: true });
+ok("el botón «Agendar» no queda cortado abajo", await entraEntero(btnAgendar));
+ok("y además se puede apretar", await btnAgendar.isEnabled().then(() => btnAgendar.isVisible()));
+
+const cajaCita = await citaDlg.evaluate((raiz) => {
+  const form = raiz.querySelector("form");
+  if (!form) return null;
+  const r = form.getBoundingClientRect();
+  const cuerpo = [...form.querySelectorAll("div")].find(
+    (d) => getComputedStyle(d).overflowY === "auto"
+  );
+  return {
+    top: Math.round(r.top),
+    bottom: Math.round(r.bottom),
+    ventana: window.innerHeight,
+    scroll: cuerpo ? cuerpo.scrollHeight : 0,
+    visible: cuerpo ? cuerpo.clientHeight : 0,
+  };
+});
+ok(
+  "el formulario entraEntero entra en la ventana",
+  cajaCita !== null && cajaCita.top >= -1 && cajaCita.bottom <= cajaCita.ventana + 1,
+  JSON.stringify(cajaCita)
+);
+ok(
+  "y el cuerpo scrollea, así se llega a todos los campos",
+  cajaCita !== null && cajaCita.scroll > cajaCita.visible + 1,
+  JSON.stringify(cajaCita)
+);
+await ventanaBaja.screenshot({ path: `${SHOTS}/agendar-cita-ventana-baja.png` });
+await ventanaBaja.close();
 
 console.log(
   failures === 0
