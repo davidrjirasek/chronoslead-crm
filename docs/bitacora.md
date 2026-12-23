@@ -4337,6 +4337,42 @@ fuera de horizonte dan textos propios, y una fecha mal escrita cae al reparto
 de siempre sin romperse.
 
 
+### «Precio» → «...» (2026-12-23, spec 173)
+
+Blulory. Un cliente preguntó el precio y el agente contestó tres puntos; entró
+una vendedora a mano. **Una sola vez en 438 conversaciones**, pero el agujero
+lo abría cualquier hipo del modelo: el prompt usaba literalmente `"..."` como
+marcador del texto a escribir —un modelo chico lo copia— y `deliverReply()`
+mandaba a WhatsApp lo que viniera, sin mirarlo.
+
+Quedó: marcadores descriptivos en las 15 acciones, y una red que NO envía una
+respuesta que al quitarle espacios y signos no deja nada; esa conversación
+pasa a una persona en vez de descartarse en silencio. Un emoji sí cuenta como
+respuesta.
+
+### Los videos reenviados: 65 conversaciones de Blulory (2026-12-23)
+
+El cliente avisó que «le mandan el video de la M5 y Blu dice que no puede».
+Medido: **73 mensajes entrantes con `type: "unsupported"` en 65
+conversaciones**, el 15 % de la bandeja.
+
+**No es un fallo nuestro y no tiene arreglo técnico.** Cuando alguien
+**reenvía** el video de un anuncio, WhatsApp entrega el mensaje sin archivo,
+sin texto y sin miniatura: no hay nada que descargar ni que leer. Distinto es
+quien **hace clic** en el anuncio, que llega con atribución — por eso en
+Cerritos el agente sí sabía que la consulta era por la profesora de patinaje.
+
+Dos pistas que se siguieron y eran falsas, anotadas para no repetirlas: no era
+que a Blulory le faltara la spec 158 (está, aunque la instancia corra 13
+commits atrás), ni que el titular viniera vacío (esa conversación no tenía
+anuncio: la persona reenvió el video por su cuenta).
+
+Parche cargado en las Instrucciones de Blulory desde la plataforma: ante algo
+que no puede abrir, pedir el **nombre del modelo** («la M5», «la E5») en vez
+de preguntar en genérico si busca moto o bici. Pendiente de medir cuántas de
+las 65 venían de un anuncio: ahí el agente ya tiene el dato y no lo usa.
+
+
 ### Pendiente
 
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172

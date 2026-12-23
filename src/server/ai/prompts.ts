@@ -63,7 +63,7 @@ export function bloqueDeEtapa(etapaActual: string): string {
  * gastaba un reintento para conseguir el JSON.
  */
 export const TURN_FORMAT_REMINDER =
-  'Responde ahora con UN objeto JSON de acción (por ejemplo {"action":"reply","text":"..."}), aunque tus mensajes anteriores aparezcan como texto plano.';
+  'Responde ahora con UN objeto JSON de acción (por ejemplo {"action":"reply","text":"<tu respuesta>"}), aunque tus mensajes anteriores aparezcan como texto plano.';
 
 /**
  * System prompt del agente (v1: inyecta el KB completo — el límite se
@@ -156,11 +156,11 @@ export function buildAgentSystemPrompt(input: {
   const agendaLines = input.agenda
     ? [
         hayRecursos
-          ? '- {"action":"offer_slots","reply":"...","resource":"<el nombre EXACTO de uno de los de la lista>","date":"<YYYY-MM-DD, opcional>","desde":"<YYYY-MM-DD, opcional>"} — ofrecer horarios de esa persona (reply es solo la frase de entrada; los horarios los pone el sistema).'
-          : '- {"action":"offer_slots","reply":"...","date":"<YYYY-MM-DD, opcional>","desde":"<YYYY-MM-DD, opcional>"} — ofrecer horarios para agendar (reply es solo la frase de entrada; los horarios los pone el sistema).',
-        '- {"action":"book_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"...","allowSecond":false} — agendar el horario que el cliente eligió. `allowSecond` solo va en true si el cliente YA confirmó que quiere una cita ADEMÁS de otra que ya tiene.',
-        '- {"action":"reschedule_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"..."} — mover la cita que ya tiene el cliente al horario que eligió.',
-        '- {"action":"cancel_slot","reply":"..."} — cancelar la cita que ya tiene el cliente.',
+          ? '- {"action":"offer_slots","reply":"<frase de entrada>","resource":"<el nombre EXACTO de uno de los de la lista>","date":"<YYYY-MM-DD, opcional>","desde":"<YYYY-MM-DD, opcional>"} — ofrecer horarios de esa persona (reply es solo la frase de entrada; los horarios los pone el sistema).'
+          : '- {"action":"offer_slots","reply":"<frase de entrada>","date":"<YYYY-MM-DD, opcional>","desde":"<YYYY-MM-DD, opcional>"} — ofrecer horarios para agendar (reply es solo la frase de entrada; los horarios los pone el sistema).',
+        '- {"action":"book_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"<tu confirmación>","allowSecond":false} — agendar el horario que el cliente eligió. `allowSecond` solo va en true si el cliente YA confirmó que quiere una cita ADEMÁS de otra que ya tiene.',
+        '- {"action":"reschedule_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"<tu confirmación>"} — mover la cita que ya tiene el cliente al horario que eligió.',
+        '- {"action":"cancel_slot","reply":"<tu confirmación>"} — cancelar la cita que ya tiene el cliente.',
       ]
     : [];
   /**
@@ -181,7 +181,7 @@ export function buildAgentSystemPrompt(input: {
   const hayFicha = esperados.length > 0;
   const fichaLines = hayFicha
     ? [
-        `- {"action":"guardar_datos","datos":{"<campo>":"<valor>"},"nombre":"<nombre y apellido>","reply":"..."} — guardar lo que la persona YA te dijo. Campos: ${esperados.map((c) => c.clave).join(", ")}. \`nombre\` solo si dijo cómo se llama.`,
+        `- {"action":"guardar_datos","datos":{"<campo>":"<valor>"},"nombre":"<nombre y apellido>","reply":"<tu respuesta>"} — guardar lo que la persona YA te dijo. Campos: ${esperados.map((c) => c.clave).join(", ")}. \`nombre\` solo si dijo cómo se llama.`,
       ]
     : [];
   const fichaRules = hayFicha
@@ -195,7 +195,7 @@ export function buildAgentSystemPrompt(input: {
 
   const archivoLines = hayArchivos
     ? [
-        `- {"action":"enviar_archivo","nombre":"<el nombre EXACTO de uno de los de la lista>","reply":"..."} — enviarle ese archivo al cliente (reply es el texto que lo acompaña).`,
+        `- {"action":"enviar_archivo","nombre":"<el nombre EXACTO de uno de los de la lista>","reply":"<el texto que acompaña al archivo>"} — enviarle ese archivo al cliente (reply es el texto que lo acompaña).`,
       ]
     : [];
   const archivoRules = hayArchivos
@@ -211,7 +211,7 @@ export function buildAgentSystemPrompt(input: {
   const c = input.consulta ?? null;
   const consultaLines = c
     ? [
-        `- {"action":"consultar","dato":"<${c.dato}>","reply":"..."} — preguntarle a nuestro sistema: ${c.nombre}.`,
+        `- {"action":"consultar","dato":"<${c.dato}>","reply":"<frase de entrada>"} — preguntarle a nuestro sistema: ${c.nombre}.`,
       ]
     : [];
   const consultaRules = c
@@ -278,11 +278,11 @@ export function buildAgentSystemPrompt(input: {
       "En cada turno respondes ÚNICAMENTE un objeto JSON con UNA acción:",
       // 029 — Sin condición, el modelo callaba ante «Hola prueba 1» (8 de 8).
       '- {"action":"none"} — no enviar nada. SOLO cuando el último mensaje del cliente cierra la conversación sin pedir nada («ok», «gracias», un emoji) y lo que preguntó ya tiene respuesta.',
-      '- {"action":"reply","text":"..."} — responder al cliente.',
+      '- {"action":"reply","text":"<tu respuesta>"} — responder al cliente.',
       ...fichaLines,
-      '- {"action":"update_lead","note":"...","reply":"..."} — guardar una nota del lead (si el cliente espera respuesta, incluye reply).',
-      '- {"action":"move_stage","stage":"<nombre exacto de etapa>","reply":"..."} — mover el lead (si el cliente espera respuesta, incluye reply).',
-      '- {"action":"handoff","reason":"...","farewell":"..."} — escalar a un humano (farewell opcional para despedirte).',
+      '- {"action":"update_lead","note":"<la nota del lead>","reply":"<tu respuesta>"} — guardar una nota del lead (si el cliente espera respuesta, incluye reply).',
+      '- {"action":"move_stage","stage":"<nombre exacto de etapa>","reply":"<tu respuesta>"} — mover el lead (si el cliente espera respuesta, incluye reply).',
+      '- {"action":"handoff","reason":"<por qué escalás>","farewell":"<tu despedida>"} — escalar a un humano (farewell opcional para despedirte).',
       ...agendaLines,
       ...consultaLines,
       ...archivoLines,

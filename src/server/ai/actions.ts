@@ -262,6 +262,26 @@ export function resolveStage(
 }
 
 /** Degrada una acción que no se pudo ejecutar (FR-021 / contrato ai.md). */
+/**
+ * 173 — ¿Esto le dice algo a quien lo recibe?
+ *
+ * El 23-dic-2026, en Blulory, un cliente preguntó «Precio» y el agente le
+ * contestó «...». No fue un error del modelo a secas: el prompt usaba
+ * literalmente `"..."` como marcador del texto a escribir, y un modelo chico
+ * copia el marcador. Lo grave no era eso, sino que nada lo miraba: lo que
+ * viniera en `text` salía a WhatsApp.
+ *
+ * Los signos sueltos no son una respuesta. Un emoji SÍ lo es —«👍» contesta—,
+ * así que solo se descarta lo que después de quitar espacios y puntuación no
+ * deja nada.
+ */
+const SOLO_SIGNOS = /[\s.,;:!¡?¿\-–—_·…"'`()[\]{}<>*/\\|+=~^]/gu;
+
+export function esRespuestaUtil(text: string | null | undefined): boolean {
+  if (typeof text !== "string") return false;
+  return text.replace(SOLO_SIGNOS, "").length > 0;
+}
+
 export function degradeAction(action: AgentActionType): AgentActionType {
   if (
     action.action === "move_stage" ||

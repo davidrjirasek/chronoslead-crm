@@ -19,6 +19,7 @@ import { readMediaFile } from "@/server/whatsapp/media";
 import {
   agentActionSchema,
   degradeAction,
+  esRespuestaUtil,
   resolveStage,
   type AgentActionType,
 } from "@/server/ai/actions";
@@ -745,6 +746,26 @@ async function deliverReply(
   conversation: Conversation,
   text: string
 ): Promise<void> {
+  /**
+   * 173 — Una respuesta que no dice nada no se manda.
+   *
+   * Pasó en Blulory: «Precio» → «...». Quien pregunta un precio y recibe tres
+   * puntos no vuelve a preguntar, y nadie se entera de que hay que atenderlo.
+   * Por eso no se descarta en silencio: la conversación pasa a una persona,
+   * que es lo que terminó haciendo una vendedora a mano.
+   */
+  if (!esRespuestaUtil(text)) {
+    console.warn(
+      `[agente] ${conversation.id}: respuesta sin contenido, no se envía. Pasa a una persona.`
+    );
+    await applyHandoff(
+      conversation.id,
+      conversation.organizationId,
+      "modelo",
+      "El agente devolvió una respuesta vacía"
+    );
+    return;
+  }
   if (conversation.isTest) {
     await persistTestOutbound(conversation, text);
     return;
