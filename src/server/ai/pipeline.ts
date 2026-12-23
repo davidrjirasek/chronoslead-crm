@@ -37,6 +37,8 @@ import {
 } from "@/server/ai/orden-turno";
 import { getAttributionForConversation } from "@/server/attribution/store";
 import { agendaEnabled } from "@/server/agenda/flag";
+import { getSettings } from "@/server/agenda/settings";
+import { dayLabelOfDateInTz, todayInTz } from "@/lib/time/slots";
 import {
   lineasDeRecursos,
   recursosActivos,
@@ -376,6 +378,16 @@ export async function runAgentTurn(
    * Reportado por @Diony7004 en #50, con el diagnóstico ya hecho.
    */
   const ofertas = agenda ? await getOffers(organizationId, conversationId) : [];
+  // 172 — Qué día es hoy, en la zona del negocio. Si la lectura falla se sigue
+  // sin la línea: el agente pierde poder pedir una fecha, no el turno entero.
+  const hoy = agenda
+    ? await getSettings(organizationId)
+        .then((cfg) => {
+          const iso = todayInTz(new Date(), cfg.timezone);
+          return `${dayLabelOfDateInTz(iso, cfg.timezone)} (${iso})`;
+        })
+        .catch(() => undefined)
+    : undefined;
   const mapaDeHuecos = mapaDeHuecosParaModelo(ofertas);
 
   // 146 — Los recursos de esta organización, si los usa. Lista vacía —el caso
@@ -427,6 +439,7 @@ export async function runAgentTurn(
         kb,
         stages,
         agenda,
+        hoy,
         recursos,
         fichaEsperada: camposEsperados(profile.fichaEsperada),
         consulta: consulta
@@ -618,6 +631,8 @@ export async function runAgentTurn(
                 conversationId,
                 intro: action.reply,
                 resource: action.resource,
+                date: action.date,
+                desde: action.desde,
               })
             : action.action === "book_slot"
               ? await bookSlot({

@@ -91,6 +91,12 @@ export function buildAgentSystemPrompt(input: {
    */
   fichaEsperada?: { clave: string; etiqueta: string }[];
   /**
+   * 172 — Qué día es HOY en la zona del negocio, ya en palabras y con el ISO
+   * entre paréntesis. Sin esto el modelo no puede calcular «el miércoles», y
+   * por eso `offer_slots` no podía pedir una fecha: solo sabía repetir.
+   */
+  hoy?: string;
+  /**
    * 151 — Lo que esta organización le puede preguntar a su propio sistema.
    * Null —el caso normal— y el prompt no gasta un token en explicar una
    * acción que no existe acá.
@@ -150,8 +156,8 @@ export function buildAgentSystemPrompt(input: {
   const agendaLines = input.agenda
     ? [
         hayRecursos
-          ? '- {"action":"offer_slots","reply":"...","resource":"<el nombre EXACTO de uno de los de la lista>"} — ofrecer horarios de esa persona (reply es solo la frase de entrada; los horarios los pone el sistema).'
-          : '- {"action":"offer_slots","reply":"..."} — ofrecer horarios para agendar (reply es solo la frase de entrada; los horarios los pone el sistema).',
+          ? '- {"action":"offer_slots","reply":"...","resource":"<el nombre EXACTO de uno de los de la lista>","date":"<YYYY-MM-DD, opcional>","desde":"<YYYY-MM-DD, opcional>"} — ofrecer horarios de esa persona (reply es solo la frase de entrada; los horarios los pone el sistema).'
+          : '- {"action":"offer_slots","reply":"...","date":"<YYYY-MM-DD, opcional>","desde":"<YYYY-MM-DD, opcional>"} — ofrecer horarios para agendar (reply es solo la frase de entrada; los horarios los pone el sistema).',
         '- {"action":"book_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"...","allowSecond":false} — agendar el horario que el cliente eligió. `allowSecond` solo va en true si el cliente YA confirmó que quiere una cita ADEMÁS de otra que ya tiene.',
         '- {"action":"reschedule_slot","startUtc":"<uno de los horarios que el sistema ofreció, en ISO UTC>","reply":"..."} — mover la cita que ya tiene el cliente al horario que eligió.',
         '- {"action":"cancel_slot","reply":"..."} — cancelar la cita que ya tiene el cliente.',
@@ -232,6 +238,12 @@ export function buildAgentSystemPrompt(input: {
         ...reglasDeRecurso,
         "- NUNCA escribas tú los horarios ni los inventes: usa offer_slots y el sistema pega los reales.",
         "- book_slot solo acepta un horario que el sistema ofreció antes en ESTA conversación. Si el cliente pide otro, vuelve a ofrecer con offer_slots.",
+        // 172 — El 14 y el 17-dic-2026, en Cerritos, dos madres pidieron otro
+        // día y el agente repitió el mismo martes tres veces. Repetía porque
+        // volvía a llamar a offer_slots sin decir QUÉ día querían.
+        "- Si el cliente pide OTRO DÍA, no repitas offer_slots a secas: mandá `date` con el día que pidió (YYYY-MM-DD), o `desde` si dijo algo como «la próxima semana». Si no te dijo cuál, preguntale qué día le queda mejor.",
+        "- Los horarios que te devuelve el sistema son ALGUNOS, no todos. Nunca digas «estas son todas las fechas» ni «no hay más»: si el cliente quiere otra cosa, pedí el día con `date` y fijate.",
+        "- Cuando el sistema te diga que un día está cerrado, lleno o fuera de la agenda, decíselo con esas palabras y ofrecé lo que sí hay. No vuelvas a listar lo mismo como si nada.",
         // 142 — Antes esto decía «si quiere cancelar → handoff». Lo cambió el
         // dueño el 10-nov-2026, después de que el agente le prometiera a una
         // clienta que movía su cita, escalara, y la cita siguiera donde estaba.
@@ -259,6 +271,9 @@ export function buildAgentSystemPrompt(input: {
       "Al mover, devolvé el nombre EXACTO de la etapa, sin agregarle nada.",
       ...lineasDeTipo,
     ].join("\n"),
+    // 172 — Sin saber qué día es hoy, el modelo no puede traducir «el
+    // miércoles» a una fecha, y entonces `date` no le sirve de nada.
+    ...(input.agenda && input.hoy ? [`Hoy es ${input.hoy}.`] : []),
     [
       "En cada turno respondes ÚNICAMENTE un objeto JSON con UNA acción:",
       // 029 — Sin condición, el modelo callaba ante «Hola prueba 1» (8 de 8).

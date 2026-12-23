@@ -205,6 +205,46 @@ export function armarHuecos(input: {
   };
 }
 
+/**
+ * 172 — PURA: de los huecos repartidos, los que se le ENSEÑAN al cliente.
+ *
+ * El reparto por día existía desde la 015 y se tiraba en la última línea:
+ * `offerSlots` mostraba los tres primeros, y como el reparto trae hasta tres
+ * por día, los tres caían siempre en el mismo. La familia veía «martes 10:00,
+ * 10:40, 11:20», pedía otro día, y recibía otra vez el martes.
+ *
+ * Acá se toma **uno por día antes de repetir día**: con agenda el martes,
+ * miércoles y jueves, el primer mensaje ofrece los tres días. Si hay menos
+ * días que lugares en el menú, se rellena con las otras horas de los días que
+ * haya —un solo día disponible sigue mostrando tres horas de ese día—, y el
+ * resultado sale en orden cronológico, que es como se lee.
+ */
+export function menuDeHuecos(spread: SpreadSlot[], tope: number): SpreadSlot[] {
+  if (tope <= 0) return [];
+
+  const porDia = new Map<string, SpreadSlot[]>();
+  for (const s of spread) {
+    const bucket = porDia.get(s.dayIso);
+    if (bucket) bucket.push(s);
+    else porDia.set(s.dayIso, [s]);
+  }
+
+  // Vuelta tras vuelta: la primera hora de cada día, después la segunda de
+  // cada día, y así. Cubrir días manda sobre cubrir horas.
+  const elegidos: SpreadSlot[] = [];
+  const dias = [...porDia.values()];
+  const masLargo = Math.max(0, ...dias.map((d) => d.length));
+  for (let vuelta = 0; vuelta < masLargo && elegidos.length < tope; vuelta++) {
+    for (const delDia of dias) {
+      if (elegidos.length >= tope) break;
+      const hueco = delDia[vuelta];
+      if (hueco) elegidos.push(hueco);
+    }
+  }
+
+  return elegidos.sort((a, b) => a.startUtc.localeCompare(b.startUtc));
+}
+
 /** Los días (YYYY-MM-DD) que tienen algo que ofrecer. Los ausentes NO. */
 export function daysWithAgenda(slots: SpreadSlot[]): string[] {
   return [...new Set(slots.map((s) => s.dayIso))];

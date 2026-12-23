@@ -253,6 +253,20 @@ export function timeInTz(startUtc: string, tz: string): string {
  * contestó "10:30, de mañana" a una oferta de HOY y se agendó el día
  * equivocado. Quien ofrece tiene que poder decir el día completo.
  */
+/**
+ * 172 — El mismo rótulo, pero a partir de un YYYY-MM-DD pelado en vez de un
+ * instante. Se ancla al mediodía de la zona para que ningún desfase de huso
+ * lo corra de día.
+ */
+export function dayLabelOfDateInTz(
+  dayISODate: string,
+  tz: string,
+  now?: Date
+): string {
+  const mediodia = zonedWallClockToUtc(dayISODate, "12:00", tz);
+  return mediodia ? dayLabelInTz(mediodia.toISOString(), tz, now) : dayISODate;
+}
+
 export function dayLabelInTz(startUtc: string, tz: string, now?: Date): string {
   const d = new Date(startUtc);
   if (Number.isNaN(d.getTime())) return "";

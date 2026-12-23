@@ -68,6 +68,18 @@ const agendaActions = [
      * persona equivocada.
      */
     resource: z.string().optional(),
+    /**
+     * 172 — Un día concreto, en YYYY-MM-DD. Es lo que faltaba: sin esto, a
+     * «¿puede ser otro día?» el motor recalculaba lo mismo y el agente
+     * repetía el mismo martes tres veces (Cerritos, 14 y 17-dic-2026).
+     *
+     * El motor contesta ese día con la verdad —cerrado, lleno, pasado, fuera
+     * de horizonte— y ofrece alternativas. Una fecha mal escrita se ignora y
+     * se cae al reparto de siempre.
+     */
+    date: z.string().optional(),
+    /** 172 — A partir de qué día buscar, en YYYY-MM-DD: «la próxima semana». */
+    desde: z.string().optional(),
   }),
   z.object({
     action: z.literal("book_slot"),

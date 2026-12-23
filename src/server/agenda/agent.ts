@@ -1,6 +1,19 @@
-import { computeAvailability } from "@/server/agenda/availability";
+import {
+  addDaysISO,
+  dayLabelOfDateInTz,
+  todayInTz,
+} from "@/lib/time/slots";
+import {
+  buildCandidateSlots,
+  computeAvailability,
+} from "@/server/agenda/availability";
 import { getSettings } from "@/server/agenda/settings";
-import { spreadByDay } from "@/server/agenda/spread";
+import {
+  aLoLargoDelDia,
+  armarHuecos,
+  daysWithAgenda,
+  menuDeHuecos,
+} from "@/server/agenda/spread";
 import { replaceOffers } from "@/server/agenda/offers";
 import {
   BookingError,
@@ -31,6 +44,8 @@ import {
 const SHOWN = 3;
 /** Cuántos se guardan como reservables: el catálogo es más ancho que el menú. */
 const OFFERED = 12;
+/** Cuántas horas por día entran en el catálogo. */
+const POR_DIA = 3;
 
 export type AgendaTurn = {
   /** Lo que hay que enviarle al cliente. */
@@ -39,18 +54,34 @@ export type AgendaTurn = {
   ok: boolean;
 };
 
+/** YYYY-MM-DD de verdad; lo que escriba el modelo no se cree sin mirar. */
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const fechaValida = (v: string | undefined): string | null =>
+  v && FECHA.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) ? v : null;
+
 export async function offerSlots(input: {
   organizationId: string;
   conversationId: string;
   intro?: string;
   /** 146 — El nombre que escribió el modelo; se resuelve contra los reales. */
   resource?: string;
+  /**
+   * 172 — Un día concreto: «¿tienen el miércoles?». El motor responde ese día
+   * con la verdad —cerrado, lleno, pasado, fuera de horizonte— en vez de
+   * repetir la misma lista de siempre.
+   */
+  date?: string;
+  /** 172 — Correr la ventana hacia adelante: «la próxima semana». */
+  desde?: string;
 }): Promise<AgendaTurn> {
   const settings = await getSettings(input.organizationId);
   const now = new Date();
+  const tz = settings.timezone;
+  const hoy = todayInTz(now, tz);
+  const horizonte = addDaysISO(hoy, settings.maxDaysAhead);
 
   // 146 — Lista vacía si la organización no usa recursos, y entonces todo lo
-  // de abajo se comporta exactamente como antes de esta spec.
+  // de abajo se comporta exactamente como antes de esa spec.
   const recursos = await recursosActivos(input.organizationId);
   let recurso: Recurso | null = null;
   if (recursos.length > 0) {
@@ -67,19 +98,93 @@ export async function offerSlots(input: {
     }
   }
 
-  const all = await computeAvailability(input.organizationId, {
-    settings,
-    now,
-    recurso,
-  });
-  const spread = spreadByDay(all, {
-    timezone: settings.timezone,
-    limit: OFFERED,
-    perDay: 3,
-    now,
-  });
+  const date = fechaValida(input.date);
+  const desde = fechaValida(input.desde);
 
-  if (spread.length === 0) {
+  /** El reparto normal, desde `arranca` en adelante. Es también el plan B. */
+  const repartoDesde = async (arranca: string) => {
+    const todos = await computeAvailability(input.organizationId, {
+      settings,
+      now,
+      recurso,
+      ...(arranca > hoy ? { fromISO: arranca } : {}),
+    });
+    return armarHuecos({
+      todos,
+      timezone: tz,
+      now,
+      maxDaysAhead: settings.maxDaysAhead,
+      limit: OFFERED,
+      perDay: POR_DIA,
+      });
+  };
+
+  // ---- Un día concreto -----------------------------------------------------
+  if (date) {
+    const dentro = date >= hoy && date <= horizonte;
+    const todos = dentro
+      ? await computeAvailability(input.organizationId, {
+          settings,
+          now,
+          recurso,
+          fromISO: date,
+          toISO: date,
+        })
+      : [];
+    const { slots, query } = armarHuecos({
+      todos,
+      timezone: tz,
+      now,
+      maxDaysAhead: settings.maxDaysAhead,
+      limit: OFFERED,
+      perDay: POR_DIA,
+      date,
+      candidatosDelDia: dentro
+        ? buildCandidateSlots(settings, date, date).length
+        : 0,
+    });
+
+    if (query.status === "available") {
+      // De un día concreto se enseñan horas repartidas a lo largo del día, no
+      // las tres primeras: cortar por el principio deja todo en la mañana.
+      const shown = aLoLargoDelDia(slots, SHOWN);
+      await registrarOferta(input, slots, recurso);
+      const intro =
+        input.intro?.trim() || `Para el ${dayLabelOfDateInTz(date, tz, now)} tengo:`;
+      const cola =
+        slots.length > shown.length
+          ? "\nEse día tengo más horarios; si preferís otra hora, decime cuál y la busco."
+          : "";
+      return { ok: true, text: `${intro}\n${lista(shown)}${cola}` };
+    }
+
+    // Ese día no se puede. Se dice POR QUÉ y se ofrece lo que sí hay: repetir
+    // la lista de siempre sin explicar es justamente lo que se vino a arreglar.
+    const motivo =
+      query.status === "closed"
+        ? `El ${dayLabelOfDateInTz(date, tz, now)} no tenemos atención.`
+        : query.status === "full"
+          ? `El ${dayLabelOfDateInTz(date, tz, now)} ya está completo.`
+          : query.status === "past"
+            ? "Esa fecha ya pasó."
+            : `Todavía no abrimos la agenda hasta esa fecha; llego hasta el ${dayLabelOfDateInTz(horizonte, tz, now)}.`;
+
+    // Para «ya pasó» o «muy lejos» se busca desde hoy; para un día cerrado o
+    // lleno, desde ese mismo día en adelante, que es lo que la familia quería.
+    const alternativas = await repartoDesde(
+      query.status === "closed" || query.status === "full" ? date : hoy
+    );
+    const shown = menuDeHuecos(alternativas.slots, SHOWN);
+    if (shown.length === 0) return { ok: false, text: motivo };
+
+    await registrarOferta(input, alternativas.slots, recurso);
+    return { ok: true, text: `${motivo} Lo que sí tengo:\n${lista(shown)}` };
+  }
+
+  // ---- El reparto de siempre ----------------------------------------------
+  const { slots } = await repartoDesde(desde ?? hoy);
+
+  if (slots.length === 0) {
     // Agenda llena no es un error: es una respuesta que el cliente entiende.
     return {
       ok: false,
@@ -89,12 +194,35 @@ export async function offerSlots(input: {
     };
   }
 
-  // Se REGISTRA todo el catálogo, no solo lo que se enseña: si el cliente pide
-  // otro día, el agente tiene alternativas legítimas que aceptar.
+  await registrarOferta(input, slots, recurso);
+
+  const shown = menuDeHuecos(slots, SHOWN);
+  const intro = input.intro?.trim() || "Tengo estos horarios disponibles:";
+  // 172 — Si quedan días que no entraron en el menú, se dice. El motor puede
+  // afirmarlo porque mira la agenda; el modelo, no.
+  const cola =
+    daysWithAgenda(slots).length > new Set(shown.map((s) => s.dayIso)).size
+      ? "\nSi ninguno te sirve, decime qué día te queda mejor y lo busco."
+      : "";
+  return { ok: true, text: `${intro}\n${lista(shown)}${cola}` };
+}
+
+const lista = (shown: { dayLabel: string; time: string }[]) =>
+  shown.map((s) => `• ${s.dayLabel} a las ${s.time}`).join("\n");
+
+/**
+ * Se REGISTRA todo el catálogo, no solo lo que se enseña: si el cliente pide
+ * otro día, el agente tiene alternativas legítimas que aceptar.
+ */
+async function registrarOferta(
+  input: { organizationId: string; conversationId: string },
+  slots: { startUtc: string; label: string }[],
+  recurso: Recurso | null
+): Promise<void> {
   await replaceOffers(
     input.organizationId,
     input.conversationId,
-    spread.map((s) => ({
+    slots.map((s) => ({
       startUtc: s.startUtc,
       label: s.label,
       // 146 — El recurso viaja con la oferta: al reservar, el instante ya
@@ -102,11 +230,6 @@ export async function offerSlots(input: {
       resourceId: recurso?.id ?? null,
     }))
   );
-
-  const shown = spread.slice(0, SHOWN);
-  const lista = shown.map((s) => `• ${s.dayLabel} a las ${s.time}`).join("\n");
-  const intro = input.intro?.trim() || "Tengo estos horarios disponibles:";
-  return { ok: true, text: `${intro}\n${lista}` };
 }
 
 export async function bookSlot(input: {

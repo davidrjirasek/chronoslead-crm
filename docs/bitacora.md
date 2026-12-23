@@ -4254,6 +4254,89 @@ aviso. Una función de lujo podía dejar al equipo sin lo básico. Lo encontró
 Desplegado `ff41330`, con los tres campos cargados en Cerritos. **Falta la
 prueba que importa**: la próxima entrevista que agende una familia de verdad.
 
+### La base de producción no es la que lleva su nombre (2026-12-23)
+
+Para corregirle el nombre a una usuaria había que encontrar la base del
+multicliente, y se fue media hora en eso. **El nombre del recurso en Coolify
+engaña:**
+
+| Recurso en Coolify | Contenedor | Base | Qué es de verdad |
+|---|---|---|---|
+| `chronos-lead-db` | `dpg5nc1jciccvv1rfmydrzup` | `otra_dimension` | **No es.** 4 usuarios, resto de otra cosa |
+| `postgresql-database-rwwdxz…` | `rwwdxz6vj8jdtznuasqzyt7a` | `postgres` | **Esta es** la de los nueve clientes |
+
+El que suena al producto no lo es, y el bueno quedó con el nombre automático
+que Coolify le pone a un recurso sin bautizar. Las otras bases del servidor,
+para no volver a confundirlas: `vocero` (en `jv5a951…`) es el CRM de ZA
+Propiedades —también es un fork de Vocero y hereda el nombre—, `nea` (en
+`kjpynpg…`) es su agente, y `blulory` (en `spsijk9…`) es la instancia de
+Blulory.
+
+**Cómo saberlo sin adivinar, que era lo que había que hacer desde el
+principio:** leer `DATABASE_URL` de la aplicación en Coolify (MCP:
+`get_env_values` sobre la aplicación `nzpg34e2n8jnl74ccumjm4em`). El host de
+esa URL es el contenedor y lo que va después de la barra es la base. Buscar
+«el contenedor que parece Postgres» falla dos veces: el de la aplicación tiene
+`pg` en el nombre y el de la base no tiene `postgres` en su imagen.
+
+De paso se comprobó que esa base **sí tiene respaldos**: cada 6 horas, 120
+copias locales y subida a R2 (bucket `chronoslead-backups`). Las últimas cinco
+corridas, en verde.
+
+
+### El botón «Agendar» que no se alcanzaba (2026-12-23)
+
+En una laptop con la ventana a ~670 px de alto, el diálogo de cita manual
+sobresalía por arriba y por abajo: el título cortado y el botón «Agendar»
+fuera de la pantalla. Y no se podía scrollear, porque la capa de fondo es
+`fixed` y el formulario no tenía alto máximo — el caso clásico de centrar con
+flex sin `max-height`. Resultado: desde esa pantalla la cita NO se podía
+cargar.
+
+Ahora el formulario son tres filas —cabecera, cuerpo y pie— y **solo el cuerpo
+scrollea**, así que el título y los botones no se van nunca. El mensaje de
+error se mudó al pie: aparece al apretar «Agendar», y en el cuerpo podía
+quedar fuera de la vista justo cuando hay que leerlo.
+
+Probado en vivo con la ventana a 420 px de alto, bastante peor que el caso
+real. El arnés `scripts/e2e-responsive.mjs` quedó con esa comprobación.
+
+**De paso:** el mismo patrón (`fixed inset-0 flex items-center justify-center`
+sin alto máximo) está en otros nueve diálogos. Hoy no molestan porque son más
+bajos; si alguno crece, vuelve el mismo fallo.
+
+### «¿Puede ser otro día?» y el agente repetía el mismo (2026-12-23, spec 172)
+
+Dos conversaciones de Cerritos en plena inscripción: una madre pide otro día y
+el agente le ofrece el mismo martes tres veces; otra pide «las fechas
+disponibles» y el agente contesta «te comparto TODAS las fechas» listando un
+solo día. Las dos terminaron en atención humana.
+
+No era el modelo. Tres causas encadenadas, detalladas en
+[specs/172-otro-dia](../specs/172-otro-dia/spec.md):
+
+1. El reparto por días existía desde la 015 y se tiraba en la última línea:
+   `offerSlots` mostraba los tres primeros de un reparto de tres por día, o
+   sea siempre el mismo día.
+2. `offer_slots` no tenía cómo pedir una fecha, y el prompt instruía el bucle:
+   «si el cliente pide otro, vuelve a ofrecer con offer_slots».
+3. `armarHuecos` —que sí sabe responder por un día concreto y distinguir
+   cerrado, lleno, pasado y fuera de horizonte— se escribió por **este mismo
+   fallo con Nea en septiembre** y solo la usaba la API del cerebro externo.
+
+Qué quedó: el menú toma uno por día antes de repetir día; `offer_slots` acepta
+`date` y `desde`; el prompt le dice al modelo **qué día es hoy** (sin eso no
+podía calcular una fecha) y le prohíbe afirmar que la lista es completa; y el
+motor cierra con «si ninguno te sirve, decime qué día te queda mejor» cuando
+quedan días afuera —lo dice el motor, que mira la agenda, no el modelo—.
+
+Probado en vivo contra la base local con una agenda igual a la de Cerritos
+(martes, miércoles y jueves de 08:00 a 11:50): la primera oferta da tres días
+distintos, un domingo contesta «no tenemos atención», una fecha pasada y una
+fuera de horizonte dan textos propios, y una fecha mal escrita cae al reparto
+de siempre sin romperse.
+
+
 ### Pendiente
 
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
@@ -4412,3 +4495,14 @@ prueba que importa**: la próxima entrevista que agende una familia de verdad.
 - **Editar nombre y correo de un usuario** desde el panel de superadmin. Hoy
   no existe la acción en `src/app/admin/actions.ts`: dos veces hubo que borrar
   y recrear la persona para cambiarle el correo
+- **«Sumar soporte» pide un solo campo y guarda el correo como nombre.** El
+  formulario del panel acepta correos y nada más, y `sumarSoporte()`
+  (`src/server/equipo/soporte.ts`) crea la cuenta con `name = correo`. La
+  persona queda listada en Ajustes → Equipo como
+  `nombre.apellido@gmail.com` en vez de con su nombre, y **no hay dónde
+  corregirlo**: ni la pantalla de activación ni los ajustes del cliente
+  permiten cambiarlo. Pedido del dueño el 23-dic: separar **nombre y
+  apellido** del **usuario, que es el correo**. Va junto con el pendiente de
+  arriba —editar nombre y correo de un usuario—, porque sin eso las cuentas
+  ya creadas se quedan como están. Caso concreto: Zahira Barreto, creada el
+  23-dic en Creativo 4D y sumada a ZA Group, ZA Climatización y Cerritos
