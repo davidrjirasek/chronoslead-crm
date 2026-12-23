@@ -97,18 +97,67 @@ y no bloquea nada: el número cargado a mano responde la pregunta del dueño hoy
 mismo. Cuando el conector exista, reemplaza la carga manual sin cambiar el
 tablero.
 
-## Decisiones que son del dueño
+## Decisiones del dueño, ya tomadas (23-dic)
 
-1. **¿Inversión por periodo o por campaña?** Mi recomendación: por periodo
-   ahora. Por campaña habilita retorno por anuncio, pero carga al trafficker.
-2. **¿Quién la carga: la agencia o el cliente?** Cambia qué rol ve la pantalla.
-3. **¿El recordatorio va por WhatsApp, o alcanza el cartel en Resultados?** El
-   de WhatsApp llega seguro y molesta; el cartel no molesta y se puede ignorar.
-4. **¿Qué cuenta como «ganado» en un colegio?** ¿La inscripción firmada, o la
-   primera cuota cobrada? ¿Y el monto es el plan anual o solo la matrícula?
-   Esto define TODOS los números: sin acordarlo, cada cliente carga distinto y
-   la comparación entre clientes no significa nada. **Es la decisión que más
-   pesa y la que hay que tomar primero.**
+**1 · Qué es «ganado».** En Cerritos, **la inscripción**: al inscribirse paga
+la matrícula, y ahí queda inscrito. El recorrido es entrevista preadmisional →
+al día siguiente le avisan que puede inscribirse → formulario web y pago, que
+es proceso interno de ellos.
+
+**Y no es igual para todos.** Cada cliente define lo suyo: para Jerovia o
+Blulory «ganado» es otra cosa. Esto NO puede quedar como una constante en el
+código: va configurado por organización, con su rótulo y su momento. Si no, el
+mismo tablero significa cosas distintas en cada cliente y nadie puede
+comparar.
+
+**2 · Quién carga la inversión.** Alguien del equipo de la agencia —Sara, que
+es la trafficker, o el dueño— y **también** alguien del equipo del cliente, si
+ese cliente pauta por su cuenta. O sea: cualquier usuario habilitado.
+
+**Acá hay que separar dos cosas que no son la misma**, y lo destrabó la propia
+pregunta del dueño («si no cargó, no va a estar su nombre»):
+
+- **Quién cargó cada fila**: sale solo de la sesión, nadie lo elige. Es
+  histórico.
+- **Quién es el RESPONSABLE de cargar**: se elige una vez, en Ajustes, de la
+  lista de usuarios habilitados. **Es lo único que permite recordarle a
+  alguien que NO cargó** — si no hay fila, no hay nombre de dónde deducirlo.
+
+Sin el responsable designado, el recordatorio del punto 3 no tiene a quién
+escribirle.
+
+**3 · Cómo se recuerda.** Por **WhatsApp**, al responsable designado, además
+del cartel en Resultados. El cartel solo se puede ignorar.
+
+## Lo que se descubrió al mirar Resultados (23-dic)
+
+El dueño preguntó dónde se ven los agendamientos. **Existen**: Resultados →
+sección «El agente» → «Citas del periodo», con citas, realizadas, no
+llegaron, canceladas y asistencia.
+
+Pero mirando Cerritos a 30 días aparece el verdadero problema:
+
+| | |
+|---|---|
+| Citas | 34 |
+| **Sin desenlace todavía** | **24** |
+| Realizadas | 0 |
+| No llegaron | 0 |
+| Asistencia | — |
+
+**Nadie cierra el círculo.** El dato existe, la pantalla existe, y está vacía
+porque después de la entrevista nadie vuelve a marcar qué pasó. Por eso la
+asistencia no se puede calcular — y por eso tampoco se podría calcular el
+retorno, aunque cargáramos la inversión mañana.
+
+Dos consecuencias para esta spec:
+
+- **El botón «¿Se inscribió?» no es una comodidad, es el cimiento.** Sin
+  desenlace de la cita no hay ni asistencia ni ventas atribuibles.
+- **Las citas tienen que salir de la sección del agente.** Hoy se presentan
+  como «qué tal viene el agente»; son un escalón del embudo de la plata —
+  conversación → agendado → asistió → inscrito— y ahí es donde el dueño las
+  fue a buscar y no las encontró.
 
 ## Cómo se comprueba
 
