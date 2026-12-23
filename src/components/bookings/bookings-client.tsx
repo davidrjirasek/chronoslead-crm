@@ -33,6 +33,7 @@ import { AgendaList } from "./agenda-list";
 import { BlockDialog } from "./block-dialog";
 import { BookingDrawer, type ActResult } from "./booking-drawer";
 import { CitaDialog } from "./cita-dialog";
+import { PendientesPanel } from "./pendientes-panel";
 import type { Booking } from "./booking-look";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { MonthGrid } from "./month-grid";
@@ -117,6 +118,9 @@ export function BookingsClient({
   const [recursos, setRecursos] = useState<RecursoDeCalendario[]>([]);
   /** null = «Todos». Solo se usa donde hay recursos. */
   const [recursoFiltro, setRecursoFiltro] = useState<string | null>(null);
+  /** 174 — Las citas que ya pasaron y nadie cerró. Viven fuera del rango que
+   *  se está mirando: justamente por eso se pierden de vista. */
+  const [pendientes, setPendientes] = useState<Booking[]>([]);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -174,9 +178,22 @@ export function BookingsClient({
     setLoaded({ key, bookings: data.bookings, truncated: Boolean(data.truncated) });
   }, []);
 
+  const cargarPendientes = useCallback(async () => {
+    // Un fallo acá no puede tapar el calendario: se sigue sin el aviso.
+    const res = await fetch("/api/bookings?pendientes=1").catch(() => null);
+    if (!res?.ok) return;
+    const data = (await res.json().catch(() => null)) as { bookings?: Booking[] } | null;
+    setPendientes(data?.bookings ?? []);
+  }, []);
+
   const reload = useCallback(async () => {
     if (rangeRef.current) await load(rangeRef.current);
-  }, [load]);
+    void cargarPendientes();
+  }, [load, cargarPendientes]);
+
+  useEffect(() => {
+    void cargarPendientes();
+  }, [cargarPendientes]);
 
   useEffect(() => {
     if (rangeKey) void load(rangeKey);
@@ -364,6 +381,18 @@ export function BookingsClient({
         onListRange={changeListRange}
         onBlock={() => openBlock()}
         onAgendar={() => openCita()}
+      />
+
+      <PendientesPanel
+        pendientes={pendientes}
+        onMarcar={async (id, status) => {
+          const cita = pendientes.find((p) => p.id === id);
+          if (!cita) return false;
+          const r = await act(cita, { action: "status", status });
+          if (r.ok) setPendientes((xs) => xs.filter((x) => x.id !== id));
+          else setNotice(r.message);
+          return r.ok;
+        }}
       />
 
       {/* En escritorio ancho el panel de la cita EMPUJA el calendario en vez

@@ -159,6 +159,33 @@ Dos consecuencias para esta spec:
   conversación → agendado → asistió → inscrito— y ahí es donde el dueño las
   fue a buscar y no las encontró.
 
+## Lo construido hasta ahora
+
+**Paso 1 · Las citas sin desenlace, todas juntas (23-dic).** HECHO.
+
+Lo que faltaba NO era poder marcarlas: el cajón de la cita tiene «Asistió» y
+«No asistió» desde la 015, y hasta avisa «la hora ya pasó». Lo que faltaba era
+**verlas**. Había que cazarlas una por una en el calendario, y con 24
+pendientes nadie lo hace.
+
+Ahora, arriba de Citas, un aviso plegado dice cuántas hay; al desplegarlo
+están todas con sus dos botones en la misma fila. Se cierra una entrevista por
+clic, sin abrir nada.
+
+- `listPendingOutcome()` en `src/server/agenda/queries.ts` — mira el FINAL de
+  la cita, no su comienzo: una de 11:20 a 11:50 no está pendiente a las 11:30.
+- `GET /api/bookings?pendientes=1` — aparte del rango a propósito: lo que hay
+  que cerrar no vive en el mes que se está mirando.
+- `src/components/bookings/pendientes-panel.tsx` — plegado de entrada, para no
+  tapar el calendario, que es a lo que la gente entra.
+
+Probado en vivo con seis citas vencidas sembradas: el aviso aparece solo, dice
+cuántas son, marcar una la saca de la lista, y tras recargar sigue cerrada.
+
+**Lo que sigue, en orden:** el paso «¿Se inscribió?» después de «Asistió» (es
+el puente a la plata), la carga de inversión, los dos recordatorios por
+WhatsApp, y sacar las citas de la sección del agente.
+
 ## Cómo se comprueba
 
 - Unitario: el retorno con inversión faltante NO devuelve un número, devuelve

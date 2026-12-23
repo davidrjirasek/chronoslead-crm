@@ -1,4 +1,4 @@
-import { asc, desc, eq, gte, lt } from "drizzle-orm";
+import { asc, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import type { DateRange } from "@/lib/time/calendar";
@@ -75,6 +75,44 @@ export async function listBookings(
     .where(scoped(schema.booking.organizationId, organizationId))
     .orderBy(desc(schema.booking.scheduledAt))
     .limit(LIST_LIMIT);
+  return rows.map((r) => toListItem(r, resolved.timezone));
+}
+
+/** Cuántas citas sin cerrar se traen de una. Más no se revisan de una sentada. */
+export const PENDIENTES_LIMIT = 100;
+
+/**
+ * 174 — Las entrevistas que ya pasaron y nadie cerró.
+ *
+ * El 23-dic-2026, Cerritos tenía 34 citas en 30 días y **24 sin desenlace**:
+ * cero realizadas, cero ausencias, asistencia incalculable. Marcarlas se podía
+ * desde siempre —el cajón de la cita tiene los dos botones—, pero había que
+ * cazarlas una por una en el calendario, y nadie lo hace 24 veces.
+ *
+ * Sin esto no hay asistencia, y sin asistencia no hay retorno de la pauta por
+ * más que se cargue la inversión: no habría con qué dividir.
+ *
+ * Se mira el FINAL de la cita, no su comienzo: una entrevista de 11:20 a 11:50
+ * no está pendiente a las 11:30, está ocurriendo.
+ */
+export async function listPendingOutcome(
+  organizationId: string,
+  settings?: CalendarSettings
+): Promise<BookingListItem[]> {
+  const resolved = settings ?? (await getSettings(organizationId));
+  const rows = await baseQuery()
+    .where(
+      scoped(
+        schema.booking.organizationId,
+        organizationId,
+        eq(schema.booking.kind, "session"),
+        eq(schema.booking.status, "agendada"),
+        eq(schema.booking.isTest, false),
+        sql`${schema.booking.scheduledAt} + (${schema.booking.durationMinutes} * interval '1 minute') < now()`
+      )
+    )
+    .orderBy(desc(schema.booking.scheduledAt))
+    .limit(PENDIENTES_LIMIT);
   return rows.map((r) => toListItem(r, resolved.timezone));
 }
 

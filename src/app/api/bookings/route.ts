@@ -2,7 +2,11 @@ import { z } from "zod";
 import { apiError, parseBody, withAuth } from "@/lib/api";
 import { parseRangeQuery } from "@/lib/time/calendar";
 import { agendaDisabledResponse, agendaEnabled } from "@/server/agenda/flag";
-import { listBookings, listBookingsInRange } from "@/server/agenda/queries";
+import {
+  listBookings,
+  listBookingsInRange,
+  listPendingOutcome,
+} from "@/server/agenda/queries";
 import { getSettings } from "@/server/agenda/settings";
 import { createBlock, createSessionBooking } from "@/server/agenda/service";
 import { bookingErrorResponse, bookingPayload } from "@/server/agenda/http";
@@ -24,6 +28,20 @@ export const dynamic = "force-dynamic";
 export const GET = withAuth(async (session, req: Request) => {
   if (!agendaEnabled()) return agendaDisabledResponse();
   const url = new URL(req.url);
+
+  /**
+   * 174 — `?pendientes=1`: las entrevistas que ya pasaron y nadie cerró.
+   *
+   * Va aparte del rango a propósito. Lo que hay que cerrar no vive en el mes
+   * que el operador está mirando: son las de atrás, y justamente por eso se
+   * le pierden de vista.
+   */
+  if (url.searchParams.get("pendientes") === "1") {
+    const settings = await getSettings(session.organizationId);
+    const bookings = await listPendingOutcome(session.organizationId, settings);
+    return Response.json({ bookings, timezone: settings.timezone });
+  }
+
   const query = parseRangeQuery(url.searchParams.get("from"), url.searchParams.get("to"));
   if (!query.ok) return apiError(422, "invalid_range", query.message);
   if (!query.range) {
