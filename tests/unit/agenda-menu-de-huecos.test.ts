@@ -15,13 +15,13 @@ const ASUNCION = "America/Asuncion";
 
 /** Huecos reales de Cerritos: 08:00, 08:40, 09:20… en días sucesivos. */
 function huecos(dias: string[], cuantos: number) {
-  const out: { startUtc: string; endUtc: string }[] = [];
+  const out: { startUtc: string; endUtc: string; label: string }[] = [];
   for (const dia of dias) {
     for (let i = 0; i < cuantos; i++) {
       const h = 11 + Math.floor((i * 40) / 60); // 08:00 Asunción = 11:00 UTC
       const m = (i * 40) % 60;
       const start = `${dia}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`;
-      out.push({ startUtc: start, endUtc: start });
+      out.push({ startUtc: start, endUtc: start, label: `${dia} ${h}:${m}` });
     }
   }
   return out;

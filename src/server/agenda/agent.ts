@@ -59,6 +59,18 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const fechaValida = (v: string | undefined): string | null =>
   v && FECHA.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) ? v : null;
 
+/**
+ * El día como sujeto de una frase. «hoy» y «mañana» ya son el sujeto y no
+ * llevan artículo: «El mañana jueves ya está completo» fue justo lo que salió
+ * en la prueba del 23-dic.
+ */
+function comoSujeto(dateIso: string, tz: string, now: Date): string {
+  const etiqueta = dayLabelOfDateInTz(dateIso, tz, now);
+  const propio = /^(hoy|mañana|ayer)\b/i.test(etiqueta);
+  const frase = propio ? etiqueta : `el ${etiqueta}`;
+  return frase.charAt(0).toUpperCase() + frase.slice(1);
+}
+
 export async function offerSlots(input: {
   organizationId: string;
   conversationId: string;
@@ -150,7 +162,8 @@ export async function offerSlots(input: {
       const shown = aLoLargoDelDia(slots, SHOWN);
       await registrarOferta(input, slots, recurso);
       const intro =
-        input.intro?.trim() || `Para el ${dayLabelOfDateInTz(date, tz, now)} tengo:`;
+        input.intro?.trim() ||
+        `Para ${comoSujeto(date, tz, now).toLowerCase()} tengo:`;
       const cola =
         slots.length > shown.length
           ? "\nEse día tengo más horarios; si preferís otra hora, decime cuál y la busco."
@@ -162,9 +175,9 @@ export async function offerSlots(input: {
     // la lista de siempre sin explicar es justamente lo que se vino a arreglar.
     const motivo =
       query.status === "closed"
-        ? `El ${dayLabelOfDateInTz(date, tz, now)} no tenemos atención.`
+        ? `${comoSujeto(date, tz, now)} no tenemos atención.`
         : query.status === "full"
-          ? `El ${dayLabelOfDateInTz(date, tz, now)} ya está completo.`
+          ? `${comoSujeto(date, tz, now)} ya está completo.`
           : query.status === "past"
             ? "Esa fecha ya pasó."
             : `Todavía no abrimos la agenda hasta esa fecha; llego hasta el ${dayLabelOfDateInTz(horizonte, tz, now)}.`;
