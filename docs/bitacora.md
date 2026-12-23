@@ -4339,6 +4339,22 @@ de siempre sin romperse.
 
 ### Pendiente
 
+- **Subir a código la regla «los horarios no se adivinan».** Probando la 172
+  en vivo (23-dic) el agente de Cerritos contestó por su cuenta «para el
+  jueves no tengo turnos disponibles» **sin consultarle al motor** — se nota
+  porque después pegó la lista normal con la línea de cierre, en vez del texto
+  del motor. Acertó de casualidad: ese jueves estaba bloqueado. Al insistir sí
+  mandó `date` y el motor respondió de verdad. O sea: la cañería de la 172
+  funciona, pero GLM no siempre la usa.
+  Como parche se cargó una sección **LOS HORARIOS NO SE ADIVINAN** en las
+  Instrucciones del agente de Cerritos, solo de ese cliente, desde la
+  plataforma. Falta la regla en `src/server/ai/prompts.ts`, en el bloque de
+  reglas duras de agenda, que es donde viven sus hermanas y donde alcanza a
+  los nueve clientes — el campo de la plataforma lo puede borrar cualquier
+  administrador del cliente. Medir antes y después con la evaluación del
+  Laboratorio: un prompt más largo con un modelo chico puede empeorar otra
+  cosa
+
 > **Limpiado el 2026-10-24.** Tres entradas seguían listadas estando hechas:
 > conectar un número real de WhatsApp (los tres canales llevan días probados),
 > el corte de dominio (hecho y verificado el 23-oct, 01:50) y el rechazo por
