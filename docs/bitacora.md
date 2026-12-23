@@ -4356,11 +4356,36 @@ El cliente avisó que «le mandan el video de la M5 y Blu dice que no puede».
 Medido: **73 mensajes entrantes con `type: "unsupported"` en 65
 conversaciones**, el 15 % de la bandeja.
 
-**No es un fallo nuestro y no tiene arreglo técnico.** Cuando alguien
-**reenvía** el video de un anuncio, WhatsApp entrega el mensaje sin archivo,
-sin texto y sin miniatura: no hay nada que descargar ni que leer. Distinto es
-quien **hace clic** en el anuncio, que llega con atribución — por eso en
-Cerritos el agente sí sabía que la consulta era por la profesora de patinaje.
+**El VIDEO no se puede leer; saber de qué anuncio viene, probablemente sí.**
+Son dos cosas y conviene no mezclarlas:
+
+- *El video, cerrado.* WhatsApp entrega el mensaje sin archivo, sin texto y
+  sin miniatura. No hay nada que descargar. Eso no va a cambiar.
+- *El anuncio, abierto.* Es lo que de verdad hace falta —no ver el video,
+  sino saber que viene del aviso de la M5— y es lo mismo que ya hacemos con
+  Facebook e Instagram. Un anuncio en estados con botón de mensaje suele ser,
+  por debajo, el mismo Click-to-WhatsApp que sí leemos, mostrado en otra
+  ubicación; si es así, el dato existe y se está perdiendo en el camino.
+
+**Y hay un tramo del camino que es nuestro:** `processMessagesValue`
+(`src/server/inbox/ingest.ts`) descarta los tipos que no están en
+`SUPPORTED_TYPES` —y `unsupported` no está— **antes** de leer `msg.referral`.
+Para un cliente conectado directo a la Cloud API, el anuncio se va con el
+mensaje descartado. Blulory no entra ahí porque va por Zernio, pero el
+agujero está.
+
+Lo que falta averiguar es si por el camino de Zernio con coexistencia el
+anuncio llega: ahí viaja en `conversation.started`, que es de
+Click-to-WhatsApp, y puede que para estados no se emita. **Cómo salir de la
+duda sin construir nada:** capturar el evento crudo de la próxima
+conversación que entre por un estado y mirarlo. Si trae el anuncio, es
+construible —media jornada— y vale, porque son 14 derivaciones de más cada 65
+conversaciones sobre la mejor fuente de tráfico. Si viene vacío, ahí sí es
+límite de Meta.
+
+Distinto es quien **hace clic** en el anuncio, que llega con atribución — por
+eso en Cerritos el agente sí sabía que la consulta era por la profesora de
+patinaje.
 
 Dos pistas que se siguieron y eran falsas, anotadas para no repetirlas: no era
 que a Blulory le faltara la spec 158 (está, aunque la instancia corra 13
