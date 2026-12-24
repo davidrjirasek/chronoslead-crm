@@ -2,12 +2,14 @@ import { asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { sumable } from "@/lib/money";
+import { invertidoEnPeriodo } from "@/server/ads/inversion";
 import {
   bucketsDelPeriodo,
   comparable,
   rate,
   type FunnelStepDto,
   type LossReasonRowDto,
+  type RetornoDto,
   type SalesBlockDto,
   type StageKind,
   type StageTimingDto,
@@ -59,6 +61,37 @@ export async function salesBlock(
   const wonCount = cerrados.won.length;
   const lostCount = cerrados.lost.length;
 
+  /**
+   * 174 — Lo invertido en pauta que pisa este periodo. Va acá y no en su
+   * propio endpoint para que no pueda contradecir a lo ganado: los dos
+   * números salen de la misma cohorte y del mismo rango.
+   */
+  const inversion = await invertidoEnPeriodo(
+    organizationId,
+    period.dto.from,
+    period.dto.to,
+    businessCurrency
+  );
+  const ventasSinMonto = wonCount - cerrados.wonWithAmount;
+  const falta: RetornoDto["falta"] = [];
+  if (inversion.filas === 0) falta.push("inversion");
+  if (ventasSinMonto > 0) falta.push("montos");
+  if (inversion.enOtraMoneda > 0) falta.push("moneda");
+  const retorno: RetornoDto = {
+    invertidoCents: inversion.cents,
+    cargas: inversion.filas,
+    enOtraMoneda: inversion.enOtraMoneda,
+    ganadoCents: cerrados.wonCents,
+    ventasSinMonto,
+    // Solo se afirma cuando no falta nada. Media verdad sobre plata invertida
+    // no es media ayuda: es una decisión tomada con un número inventado.
+    veces:
+      falta.length === 0 && inversion.cents > 0
+        ? cerrados.wonCents / inversion.cents
+        : null,
+    falta,
+  };
+
   // Ticket promedio sobre los tratos que SÍ tienen monto en la moneda del
   // negocio: dividir entre todos los ganados castigaría el promedio con los
   // que nadie capturó.
@@ -84,6 +117,7 @@ export async function salesBlock(
     timeToWinDays,
     completeFrom,
     lossReasons: motivosDePerdida(desenlaces),
+    retorno,
     // "Vacío" habla del PERIODO, no del tablero: el embudo de hoy casi siempre
     // tiene algo, y si contara un rango de 2020 nunca podría declararse vacío.
     empty: nuevos === 0 && wonCount === 0 && lostCount === 0,

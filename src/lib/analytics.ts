@@ -130,6 +130,34 @@ export type LossReasonRowDto = {
   count: number;
 };
 
+/**
+ * 174 — Invertido contra ganado, y el retorno SOLO si se puede calcular.
+ *
+ * El dueño: «lo que más le importa a los empresarios es cuánta plata invirtió
+ * y cuánta ganó». La regla que no se negocia es la otra mitad: con inversión
+ * sin cargar o ventas sin monto, el retorno **no se muestra como un dato**.
+ * Se muestra el hueco y qué falta para taparlo. Un retorno calculado sobre
+ * datos incompletos es peor que ninguno: con ese número se decide dónde poner
+ * plata.
+ */
+export type RetornoDto = {
+  invertidoCents: number;
+  /** Cuántas cargas de inversión pisan el periodo. 0 = no hay nada cargado. */
+  cargas: number;
+  /** Cargas en otra moneda: no se suman, pero se avisan. */
+  enOtraMoneda: number;
+  ganadoCents: number;
+  /** Ventas del periodo a las que nadie les puso monto. */
+  ventasSinMonto: number;
+  /**
+   * Ganado ÷ invertido. `null` cuando no se puede afirmar: sin inversión
+   * cargada, o con ventas sin monto que lo dejarían corto.
+   */
+  veces: number | null;
+  /** Qué falta para que el retorno sea un número y no una estimación. */
+  falta: ("inversion" | "montos" | "moneda")[];
+};
+
 export type SalesBlockDto = {
   period: PeriodDto;
   kpis: {
@@ -162,6 +190,8 @@ export type SalesBlockDto = {
    */
   completeFrom: string | null;
   lossReasons: LossReasonRowDto[];
+  /** 174 — Invertido, ganado y retorno del periodo. */
+  retorno: RetornoDto;
   /** true = no hubo NADA en el periodo; la UI lo dice en vez de pintar ceros. */
   empty: boolean;
 };

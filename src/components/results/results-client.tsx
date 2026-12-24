@@ -11,6 +11,7 @@ import { AdsSection } from "./ads-section";
 import { BotSection } from "./bot-section";
 import { HygieneSection } from "./hygiene-section";
 import { defaultRange, RangePicker, type Range } from "./range-picker";
+import { RetornoSection } from "./retorno-section";
 import { SalesSection } from "./sales-section";
 
 type Block<T> = { data: T | null; loading: boolean; error: string | null };
@@ -107,6 +108,10 @@ export function ResultsClient({
       </header>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-6">
+        {/* 174 — Arriba de todo: es la pregunta con la que se entra acá. */}
+        {sales.data?.retorno && (
+          <RetornoSection retorno={sales.data.retorno} currency={currency} />
+        )}
         <SalesSection {...sales} currency={currency} />
         <AdsSection {...ads} />
         <BotSection {...bot} agenda={agenda} />

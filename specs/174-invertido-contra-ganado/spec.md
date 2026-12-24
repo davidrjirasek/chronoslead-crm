@@ -281,8 +281,27 @@ Probado en vivo con el mock de WhatsApp: los dos mensajes salieron, cada uno
 a quien le toca, la segunda vuelta no duplicó, y con todo al día no se mandó
 nada.
 
-**Lo que sigue, en orden:** el tablero Invertido · Ganado · Retorno, y sacar
-las citas de la sección del agente.
+**Paso 5 · El tablero (24-dic).** HECHO.
+
+Arriba de todo en Resultados, antes de Ventas, porque es la pregunta con la
+que se entra a esa pantalla: **Invertido · Ganado · Retorno**.
+
+Va calculado DENTRO de `salesBlock` y no en su propio endpoint, para que no
+pueda contradecir a lo ganado: los dos números salen de la misma cohorte y del
+mismo rango.
+
+Y la regla que da confianza, que es la mitad que importa: **si falta algo, el
+retorno no se muestra como un dato**. Aparece un aviso que dice qué falta y
+dónde taparlo —cargar la inversión en Ajustes → Anuncios, ponerle monto a las
+ventas que no lo tienen, o que hay inversión en otra moneda que no se puede
+sumar—. Se acumulan todas las causas, no solo la primera.
+
+Probado en vivo con los dos casos: sin inversión cargada avisa y no inventa;
+con todo completo muestra «14.0×» sobre Gs. 1.000.000 invertidos y
+14.000.000 ganados.
+
+**Lo que sigue:** sacar las citas de la sección del agente y ponerlas en el
+embudo de la plata, que es donde el dueño las fue a buscar.
 
 ## Cómo se comprueba
 
