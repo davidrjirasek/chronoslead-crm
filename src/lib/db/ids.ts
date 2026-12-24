@@ -16,6 +16,7 @@ const prefixes = {
   agentProfile: "agp",
   accessLink: "alk",
   adSpend: "spd",
+  repasoEnviado: "rps",
   payment: "pay",
   teamAudit: "tau",
   kbEntry: "kb",

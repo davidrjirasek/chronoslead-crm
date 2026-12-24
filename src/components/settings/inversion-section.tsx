@@ -22,11 +22,13 @@ import type { FilaDeInversion } from "@/server/ads/inversion";
  */
 
 type Miembro = { id: string; name: string; email: string };
+type Responsable = Miembro & { phone: string | null };
 
 export function InversionSection() {
   const [filas, setFilas] = useState<FilaDeInversion[]>([]);
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [responsable, setResponsable] = useState<string>("");
+  const [telefono, setTelefono] = useState("");
   const [moneda, setMoneda] = useState("USD");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -45,13 +47,14 @@ export function InversionSection() {
     }
     const d = (await res.json()) as {
       filas: FilaDeInversion[];
-      responsable: Miembro | null;
+      responsable: Responsable | null;
       miembros: Miembro[];
       moneda: string;
     };
     setFilas(d.filas);
     setMiembros(d.miembros);
     setResponsable(d.responsable?.id ?? "");
+    setTelefono(d.responsable?.phone ?? "");
     setMoneda(d.moneda);
     setCargando(false);
   }, []);
@@ -101,12 +104,11 @@ export function InversionSection() {
     await cargar();
   }
 
-  async function cambiarResponsable(userId: string) {
-    setResponsable(userId);
+  async function guardarResponsable(userId: string, phone: string) {
     await fetch("/api/settings/inversion", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ userId: userId || null }),
+      body: JSON.stringify({ userId: userId || null, phone: phone || null }),
     }).catch(() => null);
   }
 
@@ -219,7 +221,10 @@ export function InversionSection() {
         <select
           id="inv-responsable"
           value={responsable}
-          onChange={(e) => void cambiarResponsable(e.target.value)}
+          onChange={(e) => {
+            setResponsable(e.target.value);
+            void guardarResponsable(e.target.value, telefono);
+          }}
           className="flex h-9 w-full max-w-sm rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:border-brand focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-soft"
         >
           <option value="">Nadie: no recordar</option>
@@ -229,10 +234,24 @@ export function InversionSection() {
             </option>
           ))}
         </select>
+        {responsable && (
+          <div className="space-y-1.5 pt-2">
+            <Label htmlFor="inv-tel">Su WhatsApp</Label>
+            <Input
+              id="inv-tel"
+              className="max-w-sm"
+              placeholder="+595 981 123456"
+              value={telefono}
+              onChange={(e) => setTelefono(e.target.value)}
+              onBlur={() => void guardarResponsable(responsable, telefono)}
+            />
+          </div>
+        )}
         <p className="text-xs text-text-3">
-          A esta persona se le avisa si entran conversaciones por anuncio y el
-          periodo no tiene inversión cargada. Sin alguien elegido no se avisa a
-          nadie: molestar por algo que no le toca enseña a ignorar los avisos.
+          Una vez por semana se le avisa si entraron conversaciones por anuncio
+          y el mes no tiene inversión cargada. Solo si de verdad pasó: avisar de
+          algo que no ocurrió enseña a ignorar los avisos. Sin alguien elegido
+          —o sin su número— no se avisa a nadie.
         </p>
       </div>
     </section>

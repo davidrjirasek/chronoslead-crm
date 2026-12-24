@@ -237,8 +237,52 @@ que siga elegido tras recargar.
 que no estorba hoy; si algún día un cliente pauta sin atribución, la sección
 de inversión habría que sacarla de esa pantalla.
 
-**Lo que sigue, en orden:** los dos recordatorios por WhatsApp, el tablero
-Invertido · Ganado · Retorno, y sacar las citas de la sección del agente.
+**Paso 4 · Los dos recordatorios por WhatsApp (24-dic).** HECHO, a la espera
+de que Meta apruebe la plantilla.
+
+Un barrido por reloj, cada hora, que casi siempre no hace nada. Dos avisos a
+dos personas distintas:
+
+- **Citas sin cerrar** → al número de avisos del negocio (Samantha en
+  Cerritos). «5 entrevistas ya pasaron y siguen sin desenlace cargado.»
+- **Inversión sin cargar** → al responsable designado, a su WhatsApp. «1
+  conversación llegó por anuncio este mes y 2026-12 todavía no tiene
+  inversión cargada.»
+
+Tres reglas que los hacen creíbles:
+
+1. **Solo si corresponde.** Sin citas vencidas o sin tráfico de anuncio no se
+   manda nada. Comprobado midiendo: con todo al día, cero mensajes y cero
+   marcas.
+2. **Una vez por semana**, por cliente y por tipo. La marca va antes del
+   envío y la unicidad la impone la base (`repaso_enviado`), igual que la 142.
+3. **Si el envío falla, la marca se suelta** y se reintenta a la hora. Perder
+   el aviso por toda la semana es peor que mandarlo dos veces — esto apareció
+   probando, cuando el mock estaba caído y la marca quedó puesta igual.
+
+**Falta una plantilla aprobada por cliente** (`repaso_pendientes_equipo`,
+UTILITY, español). Sin ella el barrido no reserva ni manda: la aprobación
+tarda días y el día que llegue, esto se enciende solo. Cuerpo:
+
+```
+Hola {{1}}: en ChronosLead quedó algo sin cargar.
+
+{{2}}
+
+Entrá al CRM y completalo. Con eso Resultados puede mostrar cuánto se
+invirtió y cuánto se ganó.
+```
+
+Una sola plantilla para los dos avisos: una aprobación por cliente en vez de
+dos, y cada quien recibe solo su renglón. El cuerpo no empieza ni termina en
+variable (Meta lo rechaza) y el valor va en UNA línea.
+
+Probado en vivo con el mock de WhatsApp: los dos mensajes salieron, cada uno
+a quien le toca, la segunda vuelta no duplicó, y con todo al día no se mandó
+nada.
+
+**Lo que sigue, en orden:** el tablero Invertido · Ganado · Retorno, y sacar
+las citas de la sección del agente.
 
 ## Cómo se comprueba
 

@@ -309,6 +309,13 @@
       "when": 1798069486025,
       "tag": "0043_dry_agent_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798111782126,
+      "tag": "0044_modern_lord_tyger",
+      "breakpoints": true
     }
   ]
 }

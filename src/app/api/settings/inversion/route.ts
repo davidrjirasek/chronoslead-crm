@@ -70,7 +70,11 @@ export const POST = withAuth(async (session, req: Request) => {
   return Response.json({ id });
 });
 
-const responsableSchema = z.object({ userId: z.string().min(1).nullable() });
+const responsableSchema = z.object({
+  userId: z.string().min(1).nullable(),
+  /** Con código de país. Vacío = no se le avisa por WhatsApp. */
+  phone: z.string().trim().max(30).nullable().optional(),
+});
 
 export const PUT = withAuth(async (session, req: Request) => {
   const body = await parseBody(req, responsableSchema);
@@ -83,7 +87,11 @@ export const PUT = withAuth(async (session, req: Request) => {
       return apiError(422, "no_es_miembro", "Esa persona no es de este equipo");
     }
   }
-  await fijarResponsable(session.organizationId, body.data.userId);
+  await fijarResponsable(
+    session.organizationId,
+    body.data.userId,
+    body.data.phone ?? null
+  );
   return Response.json({ ok: true });
 });
 

@@ -6,6 +6,7 @@ import { iniciarWorker, tanda } from "@/server/dispatch/worker";
 import { cifrarSecretosEnClaro } from "@/server/zernio/secreto-guardado";
 import { agendaEnabled } from "@/server/agenda/flag";
 import { iniciarRecordatorios } from "@/server/agenda/recordatorios";
+import { iniciarRepasoSemanal } from "@/server/ads/barrido-repaso";
 
 /**
  * 008 — Aviso al arranque si MEDIA_DIR no es escribible. Sin esto, el primer
@@ -118,4 +119,15 @@ export function resumeRecordatorios(): void {
   if (!agendaEnabled()) return;
   iniciarRecordatorios();
   console.log("[boot] recordatorios de cita activos (una hora antes)");
+}
+
+/**
+ * 174 — El repaso semanal: lo que quedó sin cargar.
+ *
+ * No depende de la bandera de agenda: el aviso de inversión tiene sentido
+ * aunque el negocio no agende. El de citas se calla solo donde no hay citas.
+ */
+export function resumeRepasoSemanal(): void {
+  iniciarRepasoSemanal();
+  console.log("[boot] repaso semanal activo (una vez por semana, por cliente)");
 }

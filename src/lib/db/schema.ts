@@ -116,6 +116,13 @@ export const organization = pgTable("organization", {
    */
   adSpendOwnerId: text("ad_spend_owner_id"),
   /**
+   * 174 — A qué WhatsApp se le avisa. El usuario designado dice QUIÉN es
+   * responsable; esto dice por dónde alcanzarlo, porque `user` no guarda
+   * teléfono. Sin número no se manda nada: un responsable sin teléfono es un
+   * nombre, no un destinatario.
+   */
+  adSpendOwnerPhone: text("ad_spend_owner_phone"),
+  /**
    * 146: si ESTA organización usa agenda por recurso. Apagado —el default— se
    * comporta exactamente como antes de la 146: una agenda, un destinatario de
    * aviso, ni una pantalla nueva.
@@ -1459,6 +1466,33 @@ export const conversionEvent = pgTable(
       t.organizationId,
       t.createdAt
     ),
+  ]
+);
+
+/**
+ * 174 — Qué repaso semanal ya se mandó.
+ *
+ * La marca va ANTES del envío y la unicidad la impone la base: si el
+ * contenedor se reinicia a mitad, o si corrieran dos réplicas, la segunda
+ * choca con el índice y no duplica. Es el mismo criterio de la 142 — lo que
+ * hace fiable al barrido no es el proceso, es la marca.
+ *
+ * `periodo` es la semana ISO («2026-W52»): un repaso por semana y por tipo.
+ */
+export const repasoEnviado = pgTable(
+  "repaso_enviado",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** `citas` o `inversion`. */
+    kind: text("kind", { enum: ["citas", "inversion"] }).notNull(),
+    periodo: text("periodo").notNull(),
+    sentAt: timestamp("sent_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("repaso_enviado_uq").on(t.organizationId, t.kind, t.periodo),
   ]
 );
 

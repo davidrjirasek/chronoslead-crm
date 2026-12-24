@@ -141,12 +141,13 @@ export async function invertidoEnPeriodo(
 /** Quién tiene que cargarla. NULL = nadie designado. */
 export async function responsableDeInversion(
   organizationId: string
-): Promise<{ id: string; name: string; email: string } | null> {
+): Promise<{ id: string; name: string; email: string; phone: string | null } | null> {
   const rows = await getDb()
     .select({
       id: schema.user.id,
       name: schema.user.name,
       email: schema.user.email,
+      phone: schema.organization.adSpendOwnerPhone,
     })
     .from(schema.organization)
     .innerJoin(schema.user, eq(schema.user.id, schema.organization.adSpendOwnerId))
@@ -157,11 +158,15 @@ export async function responsableDeInversion(
 
 export async function fijarResponsable(
   organizationId: string,
-  userId: string | null
+  userId: string | null,
+  phone: string | null
 ): Promise<void> {
+  // Sin responsable no hay teléfono que guardar: dejarlo apuntando a nadie
+  // haría que el barrido le escribiera a un número huérfano.
+  const limpio = userId ? (phone?.replace(/\D/g, "") || null) : null;
   await getDb()
     .update(schema.organization)
-    .set({ adSpendOwnerId: userId })
+    .set({ adSpendOwnerId: userId, adSpendOwnerPhone: limpio })
     .where(eq(schema.organization.id, organizationId));
 }
 
