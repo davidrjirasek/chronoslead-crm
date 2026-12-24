@@ -117,7 +117,30 @@ ya los separa en el informe de pérdidas. Se evaluó crear «No calificado» y s
 descartó — una etapa más es una columna más que mantener para distinguir algo
 que el motivo ya distingue.
 
-**Punto abierto para cuando se construya:** al marcarlos, el indicador
-«Tratos perdidos» de Resultados va a saltar de 0 a cientos. Es la verdad, pero
-hay que decidir si ese número los incluye o si el informe los muestra aparte,
-para que el salto no se lea como que el negocio empezó a perder ventas.
+**Resuelto el 24-dic, y lo planteó el dueño:** «si es porque nunca contestó,
+en perdido va a inflar el número. No es un perdido porque no le gustó la
+oferta, sino probablemente un curioso más».
+
+Tiene razón, y por eso la separación **no se hace con una etapa nueva**. El
+producto clasifica por TIPO de etapa, no por nombre: un «No calificado» de
+tipo perdido inflaría los mismos indicadores. Mover la etiqueta no mueve el
+número.
+
+La separación va donde se lee el número, y toca tres lugares —uno grave:
+
+1. **«Tratos perdidos»** saltaría de 0 a 635.
+2. **La tasa de cierre** es ganados ÷ (ganados + perdidos). Hoy marca 100 %;
+   con los 635 adentro caería a 0,2 %. Esa sí es una mentira redonda: esa
+   gente nunca estuvo en juego. **Es el indicador que más se daña y el que
+   más se mira.**
+3. **El informe de motivos** quedaría dominado por «Nunca contestó» y taparía
+   los que sí informan: precio, se fue con otro, sin presupuesto.
+
+**Decisión:** van a Perdido con motivo «Nunca contestó» —el dato es correcto,
+no van a comprar— y el informe los aparta:
+
+- «Tratos perdidos» cuenta solo pérdidas reales (precio, no es perfil, sin
+  presupuesto, eligió otro, otro).
+- La **tasa de cierre los excluye**.
+- Un indicador propio al lado, con su nombre («Curiosos» / «Nunca
+  arrancaron»), para verlos sin que contaminen nada.
