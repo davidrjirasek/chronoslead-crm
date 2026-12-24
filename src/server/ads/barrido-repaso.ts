@@ -101,15 +101,16 @@ type Org = Awaited<ReturnType<typeof organizacionesActivas>>[number];
 
 async function repasoDeUna(org: Org, periodo: string, ahora: Date) {
   /**
-   * Sin plantilla aprobada no se reserva NADA. Reservar y fallar dejaría al
-   * cliente sin repaso toda la semana por algo que no es un fallo: la
-   * aprobación de Meta tarda días, y el día que llegue esto se enciende solo.
+   * Cada aviso mira SU plantilla. Si una está aprobada y la otra no, la
+   * aprobada igual sale: todo o nada castigaría a quien sí puede recibirla.
+   *
+   * Y sin plantilla no se reserva nada: reservar y fallar dejaría al cliente
+   * sin repaso toda la semana por algo que no es un fallo — la aprobación de
+   * Meta tarda días, y el día que llegue esto se enciende solo.
    */
-  const plantillaId = await plantillaDeRepaso(org.id);
-  if (!plantillaId) return;
-
   // --- Citas sin cerrar → a quien atiende -----------------------------------
-  if (org.alertPhone) {
+  const plantillaCitas = await plantillaDeRepaso(org.id, "citas");
+  if (org.alertPhone && plantillaCitas) {
     const n = await citasSinCerrar(org.id, ahora);
     // Sin citas vencidas no se recuerda nada: avisar de algo que no pasó
     // enseña a ignorar los avisos, y el día que importe tampoco se lee.
@@ -119,7 +120,7 @@ async function repasoDeUna(org: Org, periodo: string, ahora: Date) {
         telefono: org.alertPhone,
         nombre: org.alertName,
         linea: lineaDeCitas(n),
-        plantillaId,
+        plantillaId: plantillaCitas,
       });
       // Si no salió, se suelta la marca: dentro de una hora se reintenta.
       // Perder el aviso por toda la semana es peor que mandarlo dos veces.
@@ -130,9 +131,10 @@ async function repasoDeUna(org: Org, periodo: string, ahora: Date) {
   // --- Inversión sin cargar → al responsable designado -----------------------
   // Sin responsable con teléfono no se avisa a nadie. Mandárselo al dueño «por
   // las dudas» es justo lo que convierte un aviso útil en ruido.
-  if (org.ownerPhone) {
+  const plantillaInversion = await plantillaDeRepaso(org.id, "inversion");
+  if (org.ownerPhone && plantillaInversion) {
     const settings = await getSettings(org.id);
-    const { falta, conversaciones, mes } = await inversionSinCargar(
+    const { falta, conversaciones } = await inversionSinCargar(
       org.id,
       settings.timezone,
       ahora
@@ -142,8 +144,8 @@ async function repasoDeUna(org: Org, periodo: string, ahora: Date) {
         organizationId: org.id,
         telefono: org.ownerPhone,
         nombre: await nombreDe(org.ownerId),
-        linea: lineaDeInversion(conversaciones, mes),
-        plantillaId,
+        linea: lineaDeInversion(conversaciones),
+        plantillaId: plantillaInversion,
       });
       if (!salio) await liberarRepaso(org.id, "inversion", periodo);
     }

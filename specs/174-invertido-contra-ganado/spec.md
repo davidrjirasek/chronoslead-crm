@@ -260,22 +260,37 @@ Tres reglas que los hacen creíbles:
    el aviso por toda la semana es peor que mandarlo dos veces — esto apareció
    probando, cuando el mock estaba caído y la marca quedó puesta igual.
 
-**Falta una plantilla aprobada por cliente** (`repaso_pendientes_equipo`,
-UTILITY, español). Sin ella el barrido no reserva ni manda: la aprobación
-tarda días y el día que llegue, esto se enciende solo. Cuerpo:
+**Faltan DOS plantillas aprobadas por cliente.** La primera versión usaba una
+sola, genérica («quedó algo sin cargar»), y el dueño la frenó el 24-dic: un
+aviso vago se ignora, y entonces el día que importa tampoco se lee. Quien
+pauta y quien atiende tienen trabajos distintos, y el texto fijo tiene que
+decirle a cada uno qué hacer y dónde.
+
+`repaso_inversion_pendiente` (UTILITY, español):
 
 ```
-Hola {{1}}: en ChronosLead quedó algo sin cargar.
+Hola {{1}}: este mes {{2}} y la inversión en pauta todavía no está cargada.
 
-{{2}}
-
-Entrá al CRM y completalo. Con eso Resultados puede mostrar cuánto se
-invirtió y cuánto se ganó.
+Sin ese dato, Resultados no puede calcular el retorno. Se carga en
+Ajustes → Anuncios de ChronosLead.
 ```
 
-Una sola plantilla para los dos avisos: una aprobación por cliente en vez de
-dos, y cada quien recibe solo su renglón. El cuerpo no empieza ni termina en
-variable (Meta lo rechaza) y el valor va en UNA línea.
+`repaso_citas_sin_cerrar` (UTILITY, español):
+
+```
+Hola {{1}}: {{2}} sin cerrar en ChronosLead.
+
+Entrá a Citas y marcá si la persona asistió y cómo terminó. Con eso
+Resultados puede medir la asistencia y lo que dejó la pauta.
+```
+
+Si una está aprobada y la otra no, **la aprobada igual sale**: se decide por
+tipo, no todo o nada. Comprobado dejando una en «pendiente».
+
+El cuerpo no empieza ni termina en variable (Meta lo rechaza) y el valor va
+en UNA línea. Las variables son cláusulas —«quedaron 5 entrevistas», «llegó 1
+conversación por anuncio»— para que el singular y el plural salgan bien
+dentro de la frase fija.
 
 Probado en vivo con el mock de WhatsApp: los dos mensajes salieron, cada uno
 a quien le toca, la segunda vuelta no duplicó, y con todo al día no se mandó

@@ -158,15 +158,14 @@ export async function inversionSinCargar(
  * de línea, y un rechazo no produce un aviso feo sino NINGÚN aviso.
  */
 export function lineaDeCitas(n: number): string {
-  return n === 1
-    ? "1 entrevista ya pasó y sigue sin desenlace cargado."
-    : `${n} entrevistas ya pasaron y siguen sin desenlace cargado.`;
+  // Cláusula, no frase suelta: el texto fijo de la plantilla la envuelve
+  // («Hola Samantha: quedaron 5 entrevistas sin cerrar en ChronosLead»).
+  return n === 1 ? "quedó 1 entrevista" : `quedaron ${n} entrevistas`;
 }
 
-export function lineaDeInversion(conversaciones: number, mes: string): string {
-  const cuantas =
-    conversaciones === 1
-      ? "1 conversación llegó por anuncio"
-      : `${conversaciones} conversaciones llegaron por anuncio`;
-  return `${cuantas} este mes y ${mes} todavía no tiene inversión cargada.`;
+export function lineaDeInversion(conversaciones: number): string {
+  // Igual que arriba: el «este mes» y el resto los pone la plantilla.
+  return conversaciones === 1
+    ? "llegó 1 conversación por anuncio"
+    : `llegaron ${conversaciones} conversaciones por anuncio`;
 }

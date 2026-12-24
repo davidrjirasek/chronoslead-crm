@@ -38,19 +38,31 @@ describe("la semana del repaso", () => {
 });
 
 describe("qué dice el aviso", () => {
-  it("una cita se nombra en singular", () => {
-    expect(lineaDeCitas(1)).toContain("1 entrevista ya pasó");
-    expect(lineaDeCitas(24)).toContain("24 entrevistas ya pasaron");
+  /**
+   * Las líneas son CLÁUSULAS: el texto fijo de cada plantilla las envuelve.
+   * La primera versión mandaba una frase genérica —«quedó algo sin cargar»—
+   * y el dueño la frenó: un aviso vago se ignora, y entonces el día que
+   * importa tampoco se lee. Ahora cada quien recibe su instrucción.
+   */
+  it("las citas se cuentan bien en singular y en plural", () => {
+    expect(lineaDeCitas(1)).toBe("quedó 1 entrevista");
+    expect(lineaDeCitas(24)).toBe("quedaron 24 entrevistas");
   });
 
-  it("el de inversión dice cuántas conversaciones y de qué mes", () => {
-    const l = lineaDeInversion(37, "2026-12");
-    expect(l).toContain("37 conversaciones");
-    expect(l).toContain("2026-12");
+  it("la pauta también", () => {
+    expect(lineaDeInversion(1)).toBe("llegó 1 conversación por anuncio");
+    expect(lineaDeInversion(37)).toBe("llegaron 37 conversaciones por anuncio");
   });
 
-  it("singular también del lado de la pauta", () => {
-    expect(lineaDeInversion(1, "2026-12")).toContain("1 conversación llegó");
+  it("encajan en la frase de su plantilla sin quedar raras", () => {
+    expect(`Hola Samantha: ${lineaDeCitas(5)} sin cerrar en ChronosLead.`).toBe(
+      "Hola Samantha: quedaron 5 entrevistas sin cerrar en ChronosLead."
+    );
+    expect(
+      `Hola Sara: este mes ${lineaDeInversion(1)} y la inversión en pauta todavía no está cargada.`
+    ).toBe(
+      "Hola Sara: este mes llegó 1 conversación por anuncio y la inversión en pauta todavía no está cargada."
+    );
   });
 });
 
@@ -70,7 +82,7 @@ describe("lo que viaja a Meta", () => {
   });
 
   it("las líneas reales pasan el filtro sin cambiar", () => {
-    for (const l of [lineaDeCitas(24), lineaDeInversion(37, "2026-12")]) {
+    for (const l of [lineaDeCitas(24), lineaDeInversion(37)]) {
       expect(lineaLimpia(l)).toBe(l);
     }
   });

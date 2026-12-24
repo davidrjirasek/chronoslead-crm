@@ -9,26 +9,41 @@ import { sendTemplate } from "@/server/whatsapp/templates";
 /**
  * 174 — El envío del repaso semanal por WhatsApp.
  *
- * Una sola plantilla para los dos avisos. El texto fijo dice que algo quedó
- * sin cargar; la variable dice QUÉ, en una línea. Así se pide una sola
- * aprobación por cliente en vez de dos, y cada persona recibe solo lo suyo
- * —mandarle a quien atiende un renglón sobre la pauta sería ruido—.
+ * **Una plantilla por propósito, no una genérica.** La primera versión decía
+ * «quedó algo sin cargar» y servía para los dos avisos; el dueño lo frenó, y
+ * tenía razón: un mensaje vago se ignora. Quien pauta y quien atiende tienen
+ * trabajos distintos, y el texto fijo tiene que decirle a cada uno qué hacer
+ * y dónde. Cuesta una aprobación más por cliente y lo vale.
  *
- * Cuerpo que hay que dar de alta en Meta (UTILITY, español):
+ * Si una está aprobada y la otra no, la aprobada igual sale: se decide por
+ * tipo, no todo o nada.
  *
- *   Hola {{1}}: en ChronosLead quedó algo sin cargar.
+ * Cuerpos que hay que dar de alta en Meta (UTILITY, español):
  *
- *   {{2}}
+ * `repaso_inversion_pendiente`
+ *   Hola {{1}}: este mes {{2}} y la inversión en pauta todavía no está
+ *   cargada.
  *
- *   Entrá al CRM y completalo. Con eso Resultados puede mostrar cuánto se
- *   invirtió y cuánto se ganó.
+ *   Sin ese dato, Resultados no puede calcular el retorno. Se carga en
+ *   Ajustes → Anuncios de ChronosLead.
+ *
+ * `repaso_citas_sin_cerrar`
+ *   Hola {{1}}: {{2}} sin cerrar en ChronosLead.
+ *
+ *   Entrá a Citas y marcá si la persona asistió y cómo terminó. Con eso
+ *   Resultados puede medir la asistencia y lo que dejó la pauta.
  *
  * Dos reglas de Meta que condicionan la forma: el cuerpo no puede empezar ni
  * terminar en variable —por eso «Hola » delante y el cierre fijo— y el VALOR
- * de una variable no admite saltos de línea, por eso el resumen va en una
+ * de una variable no admite saltos de línea, por eso cada dato va en una
  * sola línea.
  */
-export const PLANTILLA_REPASO = "repaso_pendientes_equipo";
+export const PLANTILLA_POR_TIPO = {
+  inversion: "repaso_inversion_pendiente",
+  citas: "repaso_citas_sin_cerrar",
+} as const;
+
+export type TipoDeRepaso = keyof typeof PLANTILLA_POR_TIPO;
 
 /** Lo que Meta rechaza dentro del valor de una variable. */
 const PROHIBIDO = /[\n\r\t]+| {3,}/g;
@@ -40,7 +55,8 @@ export function lineaLimpia(texto: string, tope = 200): string {
 }
 
 export async function plantillaDeRepaso(
-  organizationId: string
+  organizationId: string,
+  tipo: TipoDeRepaso
 ): Promise<string | null> {
   const filas = await getDb()
     .select({ id: schema.template.id })
@@ -50,7 +66,7 @@ export async function plantillaDeRepaso(
         schema.template.organizationId,
         organizationId,
         and(
-          eq(schema.template.name, PLANTILLA_REPASO),
+          eq(schema.template.name, PLANTILLA_POR_TIPO[tipo]),
           eq(schema.template.status, "approved")
         )!
       )
