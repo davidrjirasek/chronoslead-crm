@@ -77,3 +77,47 @@ esa objeción, que se planteó primero, era infundada.
 - En vivo: con 15 conversaciones frías y una ya contactada, el filtro devuelve
   14. En pantalla, combinado con «Interesado», deja la lista de trabajo con su
   avioncito en cada fila.
+
+---
+
+## Lo que sigue: desaguar los que nunca volvieron (decidido 24-dic)
+
+El dueño: «no quiero que se me acumule ahí. Todo tiene que poder procesarse
+para que los datos sean reales».
+
+Hoy 635 leads viven en «Nuevo» sin haber vuelto nunca, y ensucian el embudo:
+«40 % pasan de Nuevo a En conversación» se calcula sobre un denominador lleno
+de fantasmas, así que no sirve para comparar un anuncio contra otro.
+
+**Las piezas ya existen:** «Nunca contestó» es un motivo de pérdida del
+producto, y los movimientos de etapa admiten `sistema` como autor. La regla
+«a PERDIDO nunca por tu cuenta» es una instrucción **al agente**, y es
+correcta: no puede juzgar en medio de una charla. Un barrido que constata
+«escribió una vez hace 40 días y no volvió» no es un juicio, es un hecho.
+
+**El criterio acordado.** Se da por perdido como «Nunca contestó» cuando se
+cumplen las cuatro:
+
+1. Sigue en la **primera etapa**: nunca avanzó.
+2. El cliente no escribe hace **más de 30 días**.
+3. Mandó **un solo mensaje** en toda su vida.
+4. **Ya se intentó reenganchar**, o pasaron los 30 días sin intentarlo.
+
+El punto 4 manda: primero se recupera, después se descarta. Tirar a alguien
+que nunca intentamos recuperar sería perder plata por prolijidad.
+
+**Confirmación manual la primera vez.** Se muestra la lista —«estos 635
+cumplen»— y una persona aprieta el botón. Son 635 tratos: si el criterio
+tiene un error, un barrido silencioso borra del tablero gente que valía y
+nadie se entera hasta que falta. Cuando el criterio demuestre que acierta,
+pasa a correr solo, semanal, como el repaso de la 174.
+
+**Van a Perdido con motivo «Nunca contestó»**, no a una etapa nueva: el motivo
+ya los separa en el informe de pérdidas. Se evaluó crear «No calificado» y se
+descartó — una etapa más es una columna más que mantener para distinguir algo
+que el motivo ya distingue.
+
+**Punto abierto para cuando se construya:** al marcarlos, el indicador
+«Tratos perdidos» de Resultados va a saltar de 0 a cientos. Es la verdad, pero
+hay que decidir si ese número los incluye o si el informe los muestra aparte,
+para que el salto no se lea como que el negocio empezó a perder ventas.
