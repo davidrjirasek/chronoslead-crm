@@ -25,6 +25,24 @@ export const GET = withAuth(async (session, req: Request) => {
   const q = url.searchParams.get("q")?.trim();
   const stage = url.searchParams.get("stage")?.trim();
   const includeArchived = url.searchParams.get("archived") === "true";
+  /**
+   * 175 — «En silencio hace N días»: el filtro que faltaba para poder
+   * reenganchar por goteo.
+   *
+   * El silencio se mide por la última vez que habló EL CLIENTE, igual que en
+   * el bloque de higiene: mandarle tres seguimientos a alguien no lo vuelve
+   * activo, y contarlo así escondería justo a quien hay que recuperar.
+   *
+   * Y se excluye a quien YA recibió una plantilla nuestra hace poco. Sin eso
+   * la misma persona reaparecería mañana —enviarle no la hace hablar— y
+   * acabaríamos insistiéndole a quien ya nos ignoró, que es la forma más
+   * rápida de que reporte el número.
+   */
+  const silencioDias = Number(url.searchParams.get("silencio") ?? "");
+  const silencio =
+    Number.isFinite(silencioDias) && silencioDias > 0
+      ? Math.min(silencioDias, 365)
+      : null;
 
   const db = getDb();
 
@@ -74,6 +92,34 @@ export const GET = withAuth(async (session, req: Request) => {
     : null;
   if (stageContactIds?.length === 0) return Response.json({ contacts: [] });
 
+  /** Contactos que no hablan hace rato y a los que no les escribimos hace poco. */
+  let silenciosos: Set<string> | null = null;
+  if (silencio !== null) {
+    const corte = new Date(Date.now() - silencio * 86_400_000);
+    const DIAS_SIN_INSISTIR = 30;
+    const corteEnvio = new Date(Date.now() - DIAS_SIN_INSISTIR * 86_400_000);
+    const frios = await db
+      .select({ contactId: schema.conversation.contactId })
+      .from(schema.conversation)
+      .where(
+        scoped(
+          schema.conversation.organizationId,
+          session.organizationId,
+          eq(schema.conversation.isTest, false),
+          sql`coalesce(${schema.conversation.lastInboundAt}, ${schema.conversation.createdAt}) < ${corte.toISOString()}::timestamp`,
+          sql`not exists (
+            select 1 from ${schema.message} m
+            where m.conversation_id = ${schema.conversation.id}
+              and m.direction = 'out'
+              and m.type = 'template'
+              and m.created_at >= ${corteEnvio.toISOString()}::timestamp
+          )`
+        )
+      );
+    silenciosos = new Set(frios.map((f) => f.contactId));
+    if (silenciosos.size === 0) return Response.json({ contacts: [] });
+  }
+
   const rows = await db
     .select()
     .from(schema.contact)
@@ -82,7 +128,8 @@ export const GET = withAuth(async (session, req: Request) => {
         schema.contact.organizationId,
         session.organizationId,
         search,
-        stageContactIds ? inArray(schema.contact.id, stageContactIds) : undefined
+        stageContactIds ? inArray(schema.contact.id, stageContactIds) : undefined,
+        silenciosos ? inArray(schema.contact.id, [...silenciosos]) : undefined
       )
     )
     .orderBy(desc(schema.contact.updatedAt))

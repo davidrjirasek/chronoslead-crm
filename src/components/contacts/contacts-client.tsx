@@ -34,6 +34,12 @@ export function ContactsClient() {
   const [contacts, setContacts] = useState<ContactDto[]>([]);
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("all");
+  /**
+   * 175 — Reenganche por goteo: ver solo a quien no habla hace más de una
+   * semana. El avioncito de cada fila ya manda la plantilla; lo que faltaba
+   * era poder ver A QUIÉNES, sin perseguirlos por la bandeja.
+   */
+  const [soloFrios, setSoloFrios] = useState(false);
   const [stages, setStages] = useState<string[]>([]);
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<ContactDto | null>(null);
@@ -63,6 +69,7 @@ export function ContactsClient() {
     if (query.trim()) params.set("q", query.trim());
     if (stage !== "all") params.set("stage", stage);
     if (showArchived) params.set("archived", "true");
+    if (soloFrios) params.set("silencio", "7");
     const res = await fetch(`/api/contacts?${params}`).catch(() => null);
     if (!res?.ok) return;
     const data = (await res.json()) as { contacts: ContactDto[] };
@@ -74,7 +81,7 @@ export function ContactsClient() {
         (a, b) => priorityRank(a.priority ?? null) - priorityRank(b.priority ?? null)
       )
     );
-  }, [query, stage, showArchived]);
+  }, [query, stage, showArchived, soloFrios]);
 
   useEffect(() => {
     const t = setTimeout(() => void refetch(), 250);
@@ -105,6 +112,18 @@ export function ContactsClient() {
           </Button>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
+          <label
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+            title="Los que no escriben hace más de una semana, sin contar a los que ya reenganchamos este mes"
+          >
+            <input
+              type="checkbox"
+              checked={soloFrios}
+              onChange={(e) => setSoloFrios(e.target.checked)}
+              className="accent-primary"
+            />
+            En silencio +7 días
+          </label>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
