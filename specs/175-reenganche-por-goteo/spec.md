@@ -167,3 +167,41 @@ explicar.
 Probado en vivo con 9 curiosos y 1 pérdida por precio: «Tratos perdidos» marca
 1, «Curiosos» 9, la tasa de cierre se calcula sobre 1 trato y no sobre 10, y
 el informe de motivos solo lista «Le pareció caro».
+
+## El desagüe (26-dic). HECHO
+
+En Pipeline, **«Limpiar los que nunca arrancaron»**. Abre la lista, dice
+cuántos son y a dónde van, y recién entonces hay un botón.
+
+**El criterio final son tres condiciones**, no cuatro. La cuarta que se habló
+—«solo si ya se intentó reengancharlos»— venía con un «o pasaron los 30 días»
+que no excluía a nadie; y aplicada sola, nunca se descartaría nada mientras
+nadie reenganche. En su lugar **cada fila dice si se le escribió o no**, y el
+diálogo avisa «a N nunca se les escribió para recuperarlos» antes de
+confirmar. La intención se cumple donde se decide, no en un filtro que no
+filtraba.
+
+1. Sigue en la **primera etapa abierta**.
+2. Mandó **un solo mensaje** en toda su vida. Con dos ya hubo conversación.
+3. Ese mensaje es de hace **más de 30 días**.
+
+Y no se tocan los archivados ni los que nunca escribieron nada —un contacto
+cargado a mano no se descarta solo—.
+
+**Dos cuidados que no se ven:**
+
+- El POST **revalida el criterio** y solo mueve lo que todavía lo cumple: si
+  alguien contestó entre que se dibujó la lista y se apretó el botón, no se lo
+  lleva puesto. El resultado lo dice («N quedaron donde estaban porque
+  contestaron mientras mirabas»).
+- Cada lead va en su propio intento: con cientos, que uno falle no deja el
+  trabajo a medias.
+
+**No le reporta nada a Meta.** `reportStageChange` solo emite para la etapa
+ganada o la marcada como «lead calificado»; una perdida no dispara nada.
+Comprobado leyendo el código antes de construir, no después.
+
+Probado en vivo de punta a punta: 4 candidatos detectados, movidos con autor
+`sistema` y motivo «nunca contestó», y el tablero de Resultados los muestra
+como **Curiosos (13)** sin tocar **Tratos perdidos (1)** ni la tasa de cierre,
+que se sigue calculando sobre 1 trato.

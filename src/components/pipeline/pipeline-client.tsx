@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { ContactAvatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { formatTime } from "@/components/inbox/helpers";
+import { DescarteDialog } from "./descarte-dialog";
 import { StageManager } from "./stage-manager";
 import { LossReasonDialog } from "./loss-reason-dialog";
 import { AmountDialog } from "./amount-dialog";
@@ -44,6 +45,7 @@ export function PipelineClient() {
   const [leads, setLeads] = useState<BoardLead[]>([]);
   const [activeLead, setActiveLead] = useState<BoardLead | null>(null);
   const [managing, setManaging] = useState(false);
+  const [descartando, setDescartando] = useState(false);
   /** Arrastre hacia una etapa perdida, esperando el motivo. */
   const [pendingLoss, setPendingLoss] = useState<{
     leadId: string;
@@ -174,9 +176,17 @@ export function PipelineClient() {
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-6 sm:py-4">
         <h2 className="text-[17px] font-bold tracking-tight">Pipeline</h2>
-        <Button variant="outline" size="sm" onClick={() => setManaging(true)}>
-          <Settings2 className="h-4 w-4" /> Gestionar etapas
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* 175 — Desaguar los que nunca arrancaron. Vive acá y no en
+              Resultados porque es mantenimiento del tablero, y el tablero es
+              donde se ve el amontonamiento. */}
+          <Button variant="ghost" size="sm" onClick={() => setDescartando(true)}>
+            Limpiar los que nunca arrancaron
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setManaging(true)}>
+            <Settings2 className="h-4 w-4" /> Gestionar etapas
+          </Button>
+        </div>
       </header>
 
       {/* El tablero se arrastra en horizontal; en el teléfono cada columna
@@ -208,6 +218,13 @@ export function PipelineClient() {
           </DragOverlay>
         </DndContext>
       </div>
+
+      {descartando && (
+        <DescarteDialog
+          onClose={() => setDescartando(false)}
+          onListo={() => void refetch()}
+        />
+      )}
 
       {managing && (
         <StageManager
