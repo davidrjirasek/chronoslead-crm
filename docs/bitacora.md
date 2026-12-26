@@ -4466,8 +4466,12 @@ multicliente: ninguna organización de allá tiene una lista tan larga.
 
 **Arreglo.** Índice `message_conv_created_idx (conversation_id, created_at
 DESC)`, creado en vivo con `CREATE INDEX CONCURRENTLY` en la base de Blulory
-a las 11:51 y en la de la plataforma a continuación; `EXPLAIN` pasó de Seq
-Scan a Index Scan de una fila. Migración 0045 con `IF NOT EXISTS` para que
+a las 11:51 y en la de la plataforma (`rwwdxz6…`, NO `dpg5nc…`, que es
+otro Postgres del mismo proyecto) a las 11:56; `EXPLAIN` pasó de Seq Scan a
+Index Scan de una fila. Comprobado: en Blulory `seq_scan` quedó clavado en
+25.068.967 y `idx_scan` subió 124.000 en cinco minutos; blulory-db pasó de
+102% a 0,03% de CPU. La plataforma traía 3.939.563 seq scans sobre 11.336
+mensajes de 9 organizaciones: el mismo mal, más chico. Migración 0045 con `IF NOT EXISTS` para que
 el próximo deploy no choque con el índice ya creado.
 
 **Lo que conviene saber.** La terminal del servidor está en
