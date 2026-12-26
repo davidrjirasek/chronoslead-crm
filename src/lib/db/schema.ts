@@ -546,6 +546,17 @@ export const message = pgTable(
       t.conversationId,
       t.createdAt
     ),
+    /**
+     * 176 — La vista previa de la bandeja («el último mensaje de cada
+     * conversación») filtra SOLO por conversación, y el índice de arriba
+     * empieza por organización: Postgres no lo usaba y leía la tabla entera
+     * una vez por conversación en cada refresco. En Blulory (1.098
+     * conversaciones, varios vendedores con la bandeja abierta) eso fueron
+     * 25 millones de lecturas completas, la CPU del servidor al 100% y la
+     * app colgada el 26-dic-2026. Con este índice la vista previa es una
+     * lectura de una fila.
+     */
+    index("message_conv_created_idx").on(t.conversationId, t.createdAt.desc()),
   ]
 );
 

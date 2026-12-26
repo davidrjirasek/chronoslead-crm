@@ -4443,6 +4443,49 @@ maneras y dan distinto. «No volvió a escribir después del reenvío» da 20 de
 que se puede comparar entre grupos, y es la de la tabla.
 
 
+### Blulory colgada: 25 millones de lecturas de `message` (2026-12-26, spec 176)
+
+**Qué pasó.** A las 11:32 (hora de Asunción) el dueño vio «no available server»
+en blulory.chronoslead.com. La app volvía y se caía: arriba 11:39 (tras un
+reinicio), colgada 11:42, viva sola 11:44. Sin una línea de error en sus
+logs. El servidor estaba al 100% de CPU con carga 11, pero las otras
+aplicaciones respondían en 0,2 s: el problema era de Blulory.
+
+**Cómo se encontró.** `docker stats` desde la terminal de Coolify (abierta
+por Claude en el navegador del dueño, que no la encontraba): el contenedor
+que comía la CPU era **blulory-db**, al 102%. En `pg_stat_user_tables`,
+`message` tenía 8.493 filas y **25.068.965 lecturas secuenciales**. La
+causa: la vista previa de la bandeja (`listConversations`, subconsulta «el
+último mensaje de cada conversación») filtra solo por `conversation_id`, y
+el único índice útil empieza por `organization_id`: Postgres leía la tabla
+entera una vez POR CONVERSACIÓN en cada refresco. Blulory tiene 1.098
+conversaciones (tráfico de Instagram desde Brasil) y varios vendedores con la
+bandeja abierta, que se refresca con cada evento. El pool de 10 conexiones
+se saturaba y Traefik devolvía 503. Explica también por qué Blulory y no el
+multicliente: ninguna organización de allá tiene una lista tan larga.
+
+**Arreglo.** Índice `message_conv_created_idx (conversation_id, created_at
+DESC)`, creado en vivo con `CREATE INDEX CONCURRENTLY` en la base de Blulory
+a las 11:51 y en la de la plataforma (`rwwdxz6…`, NO `dpg5nc…`, que es
+otro Postgres del mismo proyecto) a las 11:56; `EXPLAIN` pasó de Seq Scan a
+Index Scan de una fila. Comprobado: en Blulory `seq_scan` quedó clavado en
+25.068.967 y `idx_scan` subió 124.000 en cinco minutos; blulory-db pasó de
+102% a 0,03% de CPU. La plataforma traía 3.939.563 seq scans sobre 11.336
+mensajes de 9 organizaciones: el mismo mal, más chico. Migración 0045 con `IF NOT EXISTS` para que
+el próximo deploy no choque con el índice ya creado.
+
+**Lo que conviene saber.** La terminal del servidor está en
+`coolify.chronoslead.com/terminal` eligiendo «localhost» (no un contenedor):
+`docker stats --no-stream` responde en segundos la pregunta «quién se come el
+servidor» que ninguna herramienta del MCP contesta. Y `pg_stat_user_tables`
+(`seq_scan` contra `n_live_tup`) delata una consulta sin índice aunque la
+tabla sea chica.
+
+**Pendiente.** Medir los próximos días que `seq_scan` de `message` deje de
+crecer en las dos bases. El lector de Excel de la 167 tiene un caso lento
+(100.000 `<si>` sin cerrar tardan 72 s): no fue la causa de hoy, pero hay que
+acotarlo.
+
 ### Pendiente
 
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172
