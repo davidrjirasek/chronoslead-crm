@@ -164,6 +164,12 @@ export type SalesBlockDto = {
     newLeads: Comparable;
     won: Comparable;
     lost: Comparable;
+    /**
+     * 175 — Los que nunca arrancaron: dados por perdidos con motivo «Nunca
+     * contestó». Fuera de `lost` y fuera de `winRate` a propósito: no son una
+     * pérdida comercial y arruinarían la tasa de cierre.
+     */
+    descartados: Comparable;
     wonCents: Comparable;
     winRate: RateDto;
     avgTicketCents: number | null;

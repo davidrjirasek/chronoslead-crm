@@ -106,6 +106,11 @@ export async function salesBlock(
       newLeads: comparable(nuevos, nuevosPrev),
       won: comparable(wonCount, cerradosPrev.won.length),
       lost: comparable(lostCount, cerradosPrev.lost.length),
+      // 175 — Con su propio número, para verlos sin que contaminen nada.
+      descartados: comparable(
+        cerrados.descartados.length,
+        cerradosPrev.descartados.length
+      ),
       wonCents: comparable(cerrados.wonCents, cerradosPrev.wonCents),
       winRate: rate(wonCount, wonCount + lostCount),
       avgTicketCents,
@@ -147,7 +152,16 @@ async function contarNuevos(
 
 type Cierres = {
   won: string[];
+  /** Pérdidas DE VERDAD: alguien evaluó y dijo que no. */
   lost: string[];
+  /**
+   * 175 — Los que nunca arrancaron: se dieron por perdidos con motivo «Nunca
+   * contestó». Van aparte porque no son una pérdida comercial —nadie evaluó
+   * nada— y meterlos con las demás rompe lo que más se mira: la tasa de
+   * cierre es ganados ÷ (ganados + perdidos), y en Cerritos pasaría de 100 %
+   * a 0,2 % por gente que nunca estuvo en juego.
+   */
+  descartados: string[];
   wonCents: number;
   wonWithAmount: number;
 };
@@ -215,6 +229,7 @@ export function clasificarCierres(
 ): Cierres {
   const won: string[] = [];
   const lost: string[] = [];
+  const descartados: string[] = [];
   let wonCents = 0;
   let wonWithAmount = 0;
 
@@ -227,11 +242,12 @@ export function clasificarCierres(
         wonWithAmount += 1;
       }
     } else if (d.kind === "lost") {
-      lost.push(d.leadId);
+      if (d.lossReason === "nunca_contesto") descartados.push(d.leadId);
+      else lost.push(d.leadId);
     }
   }
 
-  return { won, lost, wonCents, wonWithAmount };
+  return { won, lost, descartados, wonCents, wonWithAmount };
 }
 
 /**
@@ -523,6 +539,10 @@ export function motivosDePerdida(desenlaces: Desenlace[]): LossReasonRowDto[] {
 
   for (const d of desenlaces) {
     if (d.kind !== "lost") continue;
+    // 175 — «Nunca contestó» no entra: tiene su propio indicador, y acá
+    // dominaría la lista tapando los motivos que sí informan —precio, se fue
+    // con otro, sin presupuesto—, que son los que dicen qué corregir.
+    if (d.lossReason === "nunca_contesto") continue;
     const reason = d.lossReason ?? "sin_registro";
     const row = acc.get(reason) ?? {
       reason,

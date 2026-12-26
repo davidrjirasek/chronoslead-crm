@@ -144,3 +144,26 @@ no van a comprar— y el informe los aparta:
 - La **tasa de cierre los excluye**.
 - Un indicador propio al lado, con su nombre («Curiosos» / «Nunca
   arrancaron»), para verlos sin que contaminen nada.
+
+## El informe, arreglado (26-dic). HECHO
+
+Antes de desaguar nada, el informe aprendió a distinguirlos. Ese orden es a
+propósito: si se desagua primero, el tablero de Cerritos diría por unas horas
+que la tasa de cierre es 0,2 % y que perdieron 635 tratos.
+
+- `clasificarCierres()` separa `descartados` (motivo «nunca contestó») de
+  `lost`. La **tasa de cierre** sale de `won / (won + lost)`, así que los
+  descartados quedan fuera por construcción.
+- `motivosDePerdida()` tampoco los lista: dominarían la tabla y taparían los
+  motivos que sí dicen qué corregir.
+- En pantalla, un indicador propio **«Curiosos»**, que solo aparece si hay
+  alguno: *nunca contestaron · no cuentan como pérdida*. Y «Tratos perdidos»
+  ahora aclara *evaluaron y dijeron que no*.
+
+**Una pérdida SIN motivo registrado sigue contando como pérdida.** Suponer que
+es un curioso escondería pérdidas reales que alguien no se tomó el trabajo de
+explicar.
+
+Probado en vivo con 9 curiosos y 1 pérdida por precio: «Tratos perdidos» marca
+1, «Curiosos» 9, la tasa de cierre se calcula sobre 1 trato y no sobre 10, y
+el informe de motivos solo lista «Le pareció caro».

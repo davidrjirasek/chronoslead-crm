@@ -55,8 +55,22 @@ export function SalesSection({
               label="Tratos perdidos"
               value={String(data.kpis.lost.current)}
               compare={data.kpis.lost}
+              hint="evaluaron y dijeron que no"
               inverted
             />
+            {/* 175 — Los que escribieron una vez y nunca volvieron. Con su
+                propio número: no son una pérdida comercial —nadie evaluó
+                nada— y meterlos con las demás hundiría la tasa de cierre con
+                gente que nunca estuvo en juego. */}
+            {data.kpis.descartados.current > 0 && (
+              <StatCard
+                label="Curiosos"
+                value={String(data.kpis.descartados.current)}
+                compare={data.kpis.descartados}
+                hint="nunca contestaron · no cuentan como pérdida"
+                inverted
+              />
+            )}
             <RateCard
               label="Tasa de cierre"
               rate={data.kpis.winRate}
