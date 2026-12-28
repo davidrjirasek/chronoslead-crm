@@ -13,8 +13,12 @@ export type ConversationDto = {
   handoffReason: string | null;
   /** 118 — Por qué escaló, en palabras del modelo. Se lee al pasar el mouse. */
   handoffNote: string | null;
-  /** 119 — Quién se hizo cargo, y cuándo. Null = nadie todavía. */
-  tomadaPor: { nombre: string; cuando: string } | null;
+  /**
+   * 119 — Quién se hizo cargo, y cuándo. Null = nadie todavía.
+   * 178 — `id` es el usuario que la tomó: con él la bandeja sabe cuáles son
+   * «mías» sin comparar nombres (dos personas pueden llamarse igual).
+   */
+  tomadaPor: { id: string | null; nombre: string; cuando: string } | null;
   lastInboundAt: string | null;
   lastMessageAt: string | null;
   unreadCount: number;

@@ -21,5 +21,15 @@ export default async function InboxPage() {
   // servidor lo exige en la ruta; esto solo decide si la opción se enseña.
   const session = await getSessionOrNull();
 
-  return <InboxClient channels={channels} canDelete={canConfigure(session?.role)} />;
+  // 178 — El filtro «Mías» necesita saber quién mira; «Tomadas por» (el
+  // selector por asesor) es solo de quien administra: el gerente.
+  const administra = canConfigure(session?.role);
+  return (
+    <InboxClient
+      channels={channels}
+      canDelete={administra}
+      currentUserId={session?.userId ?? null}
+      puedeFiltrarPorAsesor={administra}
+    />
+  );
 }
