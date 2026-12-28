@@ -28,6 +28,8 @@ import type {
 import { cn, formatPhone } from "@/lib/utils";
 import { AnuncioOrigen } from "@/components/anuncio-origen";
 import { ContactAvatar } from "@/components/avatar";
+import { LossReasonDialog } from "@/components/pipeline/loss-reason-dialog";
+import type { LossReason } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,6 +70,8 @@ export function ContactPanel({
   const [savingNotes, setSavingNotes] = useState(false);
   const [stages, setStages] = useState<StageDto[]>([]);
   const [currentStageId, setCurrentStageId] = useState<string | null>(null);
+  /** 179 — Movimiento a una etapa perdida, esperando el motivo. */
+  const [pendingLoss, setPendingLoss] = useState<{ stageId: string } | null>(null);
   const [leadId, setLeadId] = useState<string | null>(null);
   // 018: de qué anuncio llegó; null si escribió por su cuenta.
   const [anuncio, setAnuncio] = useState<AnuncioDto | null>(null);
@@ -154,13 +158,32 @@ export function ContactPanel({
     void refreshLive();
   }, [refreshKey, notesLoaded, refreshLive]);
 
-  async function moveToStage(stageId: string) {
+  /**
+   * 179 — Perder un trato exige motivo, venga de donde venga. El servidor lo
+   * rechaza sin él (`loss_reason_required`), y hasta ahora el panel mandaba
+   * el cambio sin preguntar: el punto se marcaba, el refresco lo devolvía, y
+   * nadie entendía por qué (Blulory, 28-dic-2026). Misma puerta que el
+   * tablero: se pregunta ANTES de mover, con el mismo diálogo.
+   */
+  async function moveToStage(
+    stageId: string,
+    loss?: { reason: LossReason; note: string }
+  ) {
     if (!leadId || stageId === currentStageId) return;
+    const destino = stages.find((s) => s.id === stageId);
+    if (destino?.kind === "lost" && !loss) {
+      setPendingLoss({ stageId });
+      return;
+    }
     setCurrentStageId(stageId); // optimista
     await fetch(`/api/pipeline/leads/${leadId}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ stageId, position: 0 }),
+      body: JSON.stringify({
+        stageId,
+        position: 0,
+        ...(loss ? { lossReason: loss.reason, lossNote: loss.note } : {}),
+      }),
     }).catch(() => null);
     void refreshLive();
   }
@@ -498,6 +521,17 @@ export function ContactPanel({
           contactName={conversation.contact.name}
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={onDeleteConversation}
+        />
+      )}
+      {pendingLoss && (
+        <LossReasonDialog
+          leadName={conversation.contact.name}
+          onCancel={() => setPendingLoss(null)}
+          onConfirm={(reason, note) => {
+            const { stageId } = pendingLoss;
+            setPendingLoss(null);
+            void moveToStage(stageId, { reason, note });
+          }}
         />
       )}
     </div>
