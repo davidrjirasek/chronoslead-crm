@@ -88,3 +88,49 @@ export function esMia(
   if (!currentUserId) return false;
   return c.tomadaPor?.id === currentUserId;
 }
+
+/** 178 — Una persona que tomó conversaciones, con cuántas lleva. */
+export type Asesor = { id: string; nombre: string; count: number };
+
+/**
+ * 178 — «Tomadas por»: quiénes tomaron conversaciones en la bandeja cargada,
+ * únicos por id, ordenados por nombre y con su contador. Lo pidió el gerente
+ * comercial de Blulory: «Mías» le sirve al vendedor; él necesita ver las de
+ * CADA vendedor para saber cuántas tomó cada uno. Se ignoran las que nadie
+ * tomó y las que no guardaron id (con el nombre solo no se puede filtrar).
+ * Si la misma persona aparece con dos nombres (se renombró), gana el de la
+ * toma más reciente.
+ */
+export function asesoresDe(
+  conversaciones: readonly {
+    tomadaPor: { id: string | null; nombre: string; cuando: string } | null;
+  }[]
+): Asesor[] {
+  const porId = new Map<string, Asesor & { cuando: string }>();
+  for (const c of conversaciones) {
+    const t = c.tomadaPor;
+    if (!t || !t.id) continue;
+    const visto = porId.get(t.id);
+    if (!visto) {
+      porId.set(t.id, { id: t.id, nombre: t.nombre, count: 1, cuando: t.cuando });
+    } else {
+      visto.count += 1;
+      if (t.cuando > visto.cuando) {
+        visto.nombre = t.nombre;
+        visto.cuando = t.cuando;
+      }
+    }
+  }
+  return [...porId.values()]
+    .map(({ id, nombre, count }) => ({ id, nombre, count }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
+}
+
+/** 178 — Si la conversación la tomó la persona con ese id. Por id, nunca por nombre. */
+export function tomadaPorAsesor(
+  c: { tomadaPor: { id: string | null } | null },
+  asesorId: string | null | undefined
+): boolean {
+  if (!asesorId) return false;
+  return c.tomadaPor?.id === asesorId;
+}

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { esMia } from "@/components/inbox/helpers";
+import { asesoresDe, esMia, tomadaPorAsesor } from "@/components/inbox/helpers";
 import { serializeConversation } from "@/server/inbox/queries";
 import type { schema } from "@/lib/db";
 
@@ -111,6 +111,112 @@ describe("el botón «Mías» en la lista (178)", () => {
     );
     expect(leer("src/components/inbox/inbox-client.tsx")).toMatch(
       /currentUserId=\{currentUserId\}/
+    );
+  });
+});
+
+/**
+ * 178 (ampliación) — «Tomadas por»: el selector por asesor del gerente.
+ *
+ * Lo pidió el gerente comercial de Blulory (28-dic-2026): «Mías» le sirve al
+ * vendedor, pero él necesita ver las conversaciones de CADA vendedor para
+ * saber cuántas tomó cada uno. Solo lo ve quien administra (`canConfigure`).
+ */
+describe("quiénes tomaron conversaciones (178, «Tomadas por»)", () => {
+  const tomada = (id: string | null, nombre: string, cuando = "2026-12-28T10:00:00Z") => ({
+    tomadaPor: { id, nombre, cuando },
+  });
+  const bandeja = [
+    tomada("usr_kevin", "Kevin Leguizamon"),
+    tomada("usr_ana", "Ana"),
+    tomada("usr_kevin", "Kevin Leguizamon"),
+    { tomadaPor: null },
+    tomada(null, "Fantasma"),
+    tomada("usr_kevin", "Kevin Leguizamon"),
+    tomada("usr_luis", "Luis"),
+  ];
+
+  it("una entrada por persona, con cuántas tomó cada una", () => {
+    expect(asesoresDe(bandeja)).toEqual([
+      { id: "usr_ana", nombre: "Ana", count: 1 },
+      { id: "usr_kevin", nombre: "Kevin Leguizamon", count: 3 },
+      { id: "usr_luis", nombre: "Luis", count: 1 },
+    ]);
+  });
+
+  it("ordena por nombre, no por orden de llegada", () => {
+    const nombres = asesoresDe([
+      tomada("u3", "Zoe"),
+      tomada("u1", "ana"),
+      tomada("u2", "Beto"),
+    ]).map((a) => a.nombre);
+    expect(nombres).toEqual(["ana", "Beto", "Zoe"]);
+  });
+
+  it("ignora las que nadie tomó y las que no guardaron id", () => {
+    expect(asesoresDe([{ tomadaPor: null }, tomada(null, "Fantasma")])).toEqual([]);
+    expect(asesoresDe([])).toEqual([]);
+  });
+
+  it("si la misma persona cambió de nombre, se muestra el más reciente", () => {
+    const [a] = asesoresDe([
+      tomada("usr_ana", "Ana", "2026-12-01T10:00:00Z"),
+      tomada("usr_ana", "Ana García", "2026-12-20T10:00:00Z"),
+      tomada("usr_ana", "Ana", "2026-11-01T10:00:00Z"),
+    ]);
+    expect(a).toEqual({ id: "usr_ana", nombre: "Ana García", count: 3 });
+  });
+
+  it("el filtrado por asesor deja solo las suyas, por id", () => {
+    const deKevin = bandeja.filter((c) => tomadaPorAsesor(c, "usr_kevin"));
+    expect(deKevin).toHaveLength(3);
+    expect(deKevin.every((c) => c.tomadaPor?.id === "usr_kevin")).toBe(true);
+    expect(bandeja.filter((c) => tomadaPorAsesor(c, "usr_ana"))).toHaveLength(1);
+    // Sin id elegido no coincide nada, ni con la fila que no guardó id.
+    expect(bandeja.some((c) => tomadaPorAsesor(c, null))).toBe(false);
+    expect(bandeja.some((c) => tomadaPorAsesor(c, ""))).toBe(false);
+    expect(tomadaPorAsesor(tomada(null, "Fantasma"), "usr_kevin")).toBe(false);
+  });
+
+  it("los contadores coinciden con lo que deja el filtro", () => {
+    for (const a of asesoresDe(bandeja)) {
+      expect(bandeja.filter((c) => tomadaPorAsesor(c, a.id))).toHaveLength(a.count);
+    }
+  });
+});
+
+describe("el selector «Tomadas por» en la lista (178)", () => {
+  const lista = leer("src/components/inbox/conversation-list.tsx");
+
+  it("solo se pinta bajo puedeFiltrarPorAsesor, y con alguien que mostrar", () => {
+    expect(lista).toMatch(
+      /puedeFiltrarPorAsesor && asesores\.length > 0 && \(\s*<select/
+    );
+    // Y la lista de asesores no se calcula siquiera para el vendedor.
+    expect(lista).toMatch(
+      /const asesores = puedeFiltrarPorAsesor \? asesoresDe\(conversations\) : \[\]/
+    );
+  });
+
+  it("filtra con tomadaPorAsesor antes de contar, como la etapa", () => {
+    expect(lista).toMatch(
+      /\(stage === "all" \|\| c\.stageName === stage\) &&\s*\(asesor === "all" \|\| tomadaPorAsesor\(c, asesor\)\)/
+    );
+  });
+
+  it("cada opción lleva el nombre y el contador entre paréntesis", () => {
+    expect(lista).toMatch(/\{a\.nombre\} \(\{a\.count\}\)/);
+  });
+
+  it("el permiso llega desde la página: quien administra, por el cliente", () => {
+    expect(leer("src/app/(app)/inbox/page.tsx")).toMatch(
+      /puedeFiltrarPorAsesor=\{administra\}/
+    );
+    expect(leer("src/app/(app)/inbox/page.tsx")).toMatch(
+      /const administra = canConfigure\(session\?\.role\)/
+    );
+    expect(leer("src/components/inbox/inbox-client.tsx")).toMatch(
+      /puedeFiltrarPorAsesor=\{puedeFiltrarPorAsesor\}/
     );
   });
 });

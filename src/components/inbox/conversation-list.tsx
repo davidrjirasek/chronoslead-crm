@@ -11,7 +11,14 @@ import { cn } from "@/lib/utils";
 import { ContactAvatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { emptyInboxDescription, esMia, formatTime, previewText } from "./helpers";
+import {
+  asesoresDe,
+  emptyInboxDescription,
+  esMia,
+  formatTime,
+  previewText,
+  tomadaPorAsesor,
+} from "./helpers";
 
 /* Puntos de etapa: los tokens del tema, no hex copiados del tema claro —
    así siguen al acento white-label y se recalculan en oscuro. */
@@ -84,6 +91,7 @@ export function ConversationList({
   onSelect,
   onSeeded,
   currentUserId = null,
+  puedeFiltrarPorAsesor = false,
 }: {
   conversations: ConversationDto[] | null;
   /** Canales encendidos en esta instancia (ADR-001). */
@@ -93,12 +101,20 @@ export function ConversationList({
   onSeeded: () => void;
   /** 178 — Quién mira la bandeja; sin él no hay filtro «Mías». */
   currentUserId?: string | null;
+  /**
+   * 178 — Si se pinta el selector «Tomadas por» (por asesor). Es del gerente
+   * (propietario o administrador): quiere ver las de CADA vendedor y cuántas
+   * tomó cada uno. El vendedor tiene «Mías» y le alcanza.
+   */
+  puedeFiltrarPorAsesor?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "mias" | "anuncios">(
     "all"
   );
   const [stage, setStage] = useState<string>("all");
+  // 178 — «Tomadas por»: "all" o el id del asesor. Misma mecánica que la etapa.
+  const [asesor, setAsesor] = useState<string>("all");
   const [inbox, setInbox] = useState<Channel | "all">("all");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -125,7 +141,9 @@ export function ConversationList({
       matchesQuery(query, {
         text: [c.contact.name],
         phone: c.contact.phone,
-      }) && (stage === "all" || c.stageName === stage)
+      }) &&
+      (stage === "all" || c.stageName === stage) &&
+      (asesor === "all" || tomadaPorAsesor(c, asesor))
   );
   // La bandeja elegida es el filtro de AFUERA: "Todas" y "No leídas" cuentan
   // dentro de ella, no sobre la suma de los dos canales.
@@ -172,6 +190,10 @@ export function ConversationList({
   for (const c of conversations) {
     if (c.stageName && !stages.includes(c.stageName)) stages.push(c.stageName);
   }
+  // 178 — Quiénes tomaron conversaciones, con su contador. Solo se calcula
+  // si se va a pintar; el vendedor no lo ve.
+  const asesores = puedeFiltrarPorAsesor ? asesoresDe(conversations) : [];
+  const conSelectorDeAsesor = puedeFiltrarPorAsesor && asesores.length > 0;
 
   function clearQuery() {
     if (inputRef.current) inputRef.current.value = "";
@@ -269,13 +291,39 @@ export function ConversationList({
           </button>
         ))}
 
+        {/* 178 — «Tomadas por», solo para quien administra. Mismo control y
+            mismo patrón visual que el de etapa; compone con todo lo demás
+            igual que él (filtra antes de contar). */}
+        {puedeFiltrarPorAsesor && asesores.length > 0 && (
+          <select
+            value={asesor}
+            onChange={(e) => setAsesor(e.target.value)}
+            aria-label="Filtrar por quién la tomó"
+            className={cn(
+              "ml-auto min-w-0 max-w-[42%] truncate rounded-full border px-2 py-[5px] text-[12.5px] font-semibold transition-colors",
+              FOCO_SEPARADO,
+              asesor === "all"
+                ? "border-border-strong bg-chip text-text-2 hover:border-text-3"
+                : "border-brand bg-brand text-brand-fg"
+            )}
+          >
+            <option value="all">Tomadas por: todas</option>
+            {asesores.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nombre} ({a.count})
+              </option>
+            ))}
+          </select>
+        )}
+
         {stages.length > 0 && (
           <select
             value={stage}
             onChange={(e) => setStage(e.target.value)}
             aria-label="Filtrar por etapa del embudo"
             className={cn(
-              "ml-auto min-w-0 max-w-[42%] truncate rounded-full border px-2 py-[5px] text-[12.5px] font-semibold transition-colors",
+              "min-w-0 max-w-[42%] truncate rounded-full border px-2 py-[5px] text-[12.5px] font-semibold transition-colors",
+              !conSelectorDeAsesor && "ml-auto",
               FOCO_SEPARADO,
               stage === "all"
                 ? "border-border-strong bg-chip text-text-2 hover:border-text-3"
@@ -304,6 +352,7 @@ export function ConversationList({
             !query &&
             filter === "all" &&
             stage === "all" &&
+            asesor === "all" &&
             !conversations.some((c) => c.channel === inbox)
               ? `Nadie ha escrito por ${CHANNEL_LABEL[inbox]} todavía.`
               : "Sin resultados para este filtro."}
