@@ -74,3 +74,17 @@ export function previewText(preview: string | null): string {
   if (!preview) return "";
   return MEDIA_LABELS[preview] ? `📎 ${MEDIA_LABELS[preview]}` : preview;
 }
+
+/**
+ * 178 — «Mías»: las conversaciones que tomó el usuario actual («La tomo yo»,
+ * 119). Se compara por id, no por nombre: dos vendedores pueden llamarse
+ * igual, y el nombre guardado es el de aquel momento. Sin usuario (o sin id
+ * guardado) nada es de nadie.
+ */
+export function esMia(
+  c: { tomadaPor: { id: string | null } | null },
+  currentUserId: string | null | undefined
+): boolean {
+  if (!currentUserId) return false;
+  return c.tomadaPor?.id === currentUserId;
+}

@@ -170,7 +170,7 @@ export function serializeConversation(
     handoffNote: c.handoffNote,
     tomadaPor:
       c.takenAt && c.takenByName
-        ? { nombre: c.takenByName, cuando: c.takenAt.toISOString() }
+        ? { id: c.takenBy, nombre: c.takenByName, cuando: c.takenAt.toISOString() }
         : null,
     lastInboundAt: c.lastInboundAt?.toISOString() ?? null,
     lastMessageAt: c.lastMessageAt?.toISOString() ?? null,

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { ContactAvatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { emptyInboxDescription, formatTime, previewText } from "./helpers";
+import { emptyInboxDescription, esMia, formatTime, previewText } from "./helpers";
 
 /* Puntos de etapa: los tokens del tema, no hex copiados del tema claro —
    así siguen al acento white-label y se recalculan en oscuro. */
@@ -83,6 +83,7 @@ export function ConversationList({
   selectedId,
   onSelect,
   onSeeded,
+  currentUserId = null,
 }: {
   conversations: ConversationDto[] | null;
   /** Canales encendidos en esta instancia (ADR-001). */
@@ -90,9 +91,13 @@ export function ConversationList({
   selectedId: string | null;
   onSelect: (id: string) => void;
   onSeeded: () => void;
+  /** 178 — Quién mira la bandeja; sin él no hay filtro «Mías». */
+  currentUserId?: string | null;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "unread" | "anuncios">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "mias" | "anuncios">(
+    "all"
+  );
   const [stage, setStage] = useState<string>("all");
   const [inbox, setInbox] = useState<Channel | "all">("all");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -131,12 +136,17 @@ export function ConversationList({
   const unreadCount = inInbox.filter((c) => c.unreadCount > 0).length;
   // 018: las que abrió un anuncio (o una publicación con botón de WhatsApp).
   const deAnuncios = inInbox.filter((c) => c.anuncio !== null);
+  // 178: las que tomó quien mira («La tomo yo»). Lo pidieron los vendedores
+  // de Blulory: cada uno quiere llegar rápido a las suyas.
+  const mias = inInbox.filter((c) => esMia(c, currentUserId));
   const visible =
     filter === "unread"
       ? inInbox.filter((c) => c.unreadCount > 0)
-      : filter === "anuncios"
-        ? deAnuncios
-        : inInbox;
+      : filter === "mias"
+        ? mias
+        : filter === "anuncios"
+          ? deAnuncios
+          : inInbox;
   // Sin ninguna conversación de anuncio el filtro no aparece: a quien no
   // anuncia no se le pinta un botón que siempre dice 0. Si está elegido, se
   // queda, para poder salir de él aunque el contador baje a cero.
@@ -144,6 +154,12 @@ export function ConversationList({
     { id: "all", label: "Todas", count: inInbox.length },
     { id: "unread", label: "No leídas", count: unreadCount },
   ];
+  // «Mías» sí se muestra con 0: es la única forma de enterarse de que
+  // existe, y 0 dice algo («todavía no tomaste ninguna»). Solo falta cuando
+  // no se sabe quién mira.
+  if (currentUserId) {
+    filtros.push({ id: "mias", label: "Mías", count: mias.length });
+  }
   if (deAnuncios.length > 0 || filter === "anuncios") {
     filtros.push({ id: "anuncios", label: "Anuncios", count: deAnuncios.length });
   }
