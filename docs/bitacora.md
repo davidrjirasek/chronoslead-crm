@@ -4486,6 +4486,43 @@ crecer en las dos bases. El lector de Excel de la 167 tiene un caso lento
 (100.000 `<si>` sin cerrar tardan 72 s): no fue la causa de hoy, pero hay que
 acotarlo.
 
+### Reunión con Blulory: stock de Asunción, agenda por asesor, «Mías», «Tomadas por» y «Perdido» desde la bandeja (2026-12-28 y 29, specs 178 y 179)
+
+**Lo que se aprendió en la reunión (28-dic, Lucas, Kevin y Gastón).** El
+Excel semanal es el stock de **Ciudad del Este**, no el de Asunción, y no
+trae forma de distinguirlos (una sola columna de cantidad). Por eso Blu
+ofrecía modelos que en Asunción no hay. Solución del día, en conocimiento:
+un bloque «Qué modelos se ofrecen en Asunción» (14 motos: U2, U8, Milan
+20A, X2 Pro, Milan Pro 20A, Q5, Q6, Q7, N7, H9, E5, M5, London, Las Vegas)
+y otro de bicicletas (G60, G60 Max, V8, V8 Pro, G80, M220, con precios
+confirmados por el equipo); lo demás de la lista «está en Ciudad del Este,
+no se ofrece salvo que lo pidan». Precios fuera del Excel: Q5 y Q6 US$ 600
+único (promo), Las Vegas US$ 1.450 final, M220 840/740. Scooters Xiaomi y
+mini bicis CS: descartados en Asunción (se corrigieron las recomendaciones
+«para chicos» que las nombraban; quedó pendiente qué recomendar en su
+lugar). Bloque «Objetivo comercial de Blu»: dos o tres modelos de Asunción
+y cerrar con cita en el salón. Bloque «influencers y marketing → Eylam».
+**Pendiente de producto:** que el filtro de Asunción viva en la pantalla de
+Lista de precios (marcar qué se ofrece y en qué orden), no en un bloque a
+mano.
+
+**Agenda.** Blu elegía siempre a la primera de la lista (de 18 citas: 10
+Florencia, 6 Kevin, 1 Gastón, 1 Yenifer, 0 Eylam). Se reordenó y se
+escribió el `criterio` de cada recurso: Kevin y Gastón preferentes
+alternando, Florencia y Yenifer de respaldo, Eylam último (marketing).
+Colores por asesor en Citas. Es reparto por prompt, no un contador: si
+quieren pesos exactos, es spec.
+
+**178 y 179, desplegadas el 29-dic (`d844714`, segundo intento: el primero
+cayó por `next/font/google`, otra vez).** «Mías» (las que tomó quien mira)
+para todos; «Tomadas por» (selector por asesor con contador) solo para
+propietario/administrador; y el panel de la conversación ya pide el motivo
+al mover a Perdido (antes el servidor lo rechazaba en silencio y el punto
+volvía solo). Verificado en vivo: Mías 0 para David, «Tomadas por» con
+Florencia 38, Kevin 38, Yenifer 27, Gastón 19; el diálogo de motivo abre y
+cancela desde la bandeja. **Pedido siguiente de Lucas:** Resultados por
+asesor (tomadas, citas, ganadas, % de cierre).
+
 ### Pendiente
 
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172
