@@ -273,18 +273,25 @@ export function ContactPanel({
           )}
 
           {/*
-            119 — Quién se hizo cargo. Solo aparece cuando hay algo que
-            atender: ofrecer «la tomo yo» en una conversación que nadie pidió
-            atender es ruido. Una vez tomada, se queda visible aunque se
-            reactive la IA: es historia de quién atendió, no un estado del
+            119 — Quién se hizo cargo. Una vez tomada, se queda visible aunque
+            se reactive la IA: es historia de quién atendió, no un estado del
             agente.
+
+            180 — Antes solo aparecía con una derivación («ofrecerla en una
+            conversación que nadie pidió atender es ruido»). Blulory mostró el
+            caso contrario: los vendedores vigilan la bandeja e intervienen sin
+            que Blu derive, y sin el botón esa intervención no quedaba firmada
+            ni aparecía en «Mías». Ahora el botón está siempre que nadie la
+            tenga; en rojo si hay derivación pendiente, neutro si no.
           */}
-          {(conversation.handoffAt || conversation.tomadaPor) && (
+          {(
             <div
               className={
                 conversation.tomadaPor
                   ? "mt-3 rounded-md border border-success-soft bg-success-tint px-3 py-2.5"
-                  : "mt-3 rounded-md border border-danger-soft bg-danger-tint px-3 py-2.5"
+                  : conversation.handoffAt
+                    ? "mt-3 rounded-md border border-danger-soft bg-danger-tint px-3 py-2.5"
+                    : "mt-3 rounded-md border bg-subtle px-3 py-2.5"
               }
             >
               {conversation.tomadaPor ? (
@@ -312,16 +319,28 @@ export function ContactPanel({
                 </>
               ) : (
                 <>
-                  <p className="text-[13px] font-medium text-danger-text">
-                    Esta conversación espera a una persona
-                  </p>
-                  {conversation.handoffNote && (
-                    <p className="mt-0.5 text-[11px] text-danger-text/80">
-                      {conversation.handoffNote}
-                    </p>
+                  {conversation.handoffAt ? (
+                    <>
+                      <p className="text-[13px] font-medium text-danger-text">
+                        Esta conversación espera a una persona
+                      </p>
+                      {conversation.handoffNote && (
+                        <p className="mt-0.5 text-[11px] text-danger-text/80">
+                          {conversation.handoffNote}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-[13px] font-medium">Nadie la tomó todavía</p>
+                      <p className="mt-0.5 text-[11px] text-text-3">
+                        Si la vas a atender vos, tomala: queda firmada y aparece en «Mías». Escribir desde acá también la toma.
+                      </p>
+                    </>
                   )}
                   <Button
                     size="sm"
+                    variant={conversation.handoffAt ? "default" : "outline"}
                     className="mt-2 w-full"
                     onClick={() => void onPatchConversation({ tomar: true })}
                   >

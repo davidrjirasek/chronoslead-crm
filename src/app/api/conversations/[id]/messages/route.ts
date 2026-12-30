@@ -7,6 +7,7 @@ import { apiError, parseBody, withAuth } from "@/lib/api";
 import { getConversation, listMessages } from "@/server/inbox/queries";
 import { serializeMessage } from "@/server/inbox/ingest";
 import { SendError, sendStructured, sendText } from "@/server/inbox/send";
+import { tomarSiNadieLaTiene } from "@/server/inbox/tomar";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +102,10 @@ export const POST = withAuth(async (session, req: Request, ctx: Params) => {
               kind: "contacts",
               contacts: data.contacts,
             });
+    // 180 — Quien escribe desde el CRM en una conversación que nadie tiene,
+    // la toma. Después del envío, no antes: un envío que falla no deja rastro
+    // de nadie.
+    await tomarSiNadieLaTiene(session.organizationId, id, session.userId);
     return Response.json({ messageId: result.messageId });
   } catch (err) {
     if (err instanceof SendError) {

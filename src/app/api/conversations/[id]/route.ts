@@ -1,14 +1,13 @@
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { apiError, parseBody, withAuth } from "@/lib/api";
 import { canConfigure } from "@/lib/auth/roles";
-import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
 import { construirEventoOlvido } from "@/server/brains/contract";
 import { avisarOlvido, type ResultadoOlvido } from "@/server/brains/deliver";
 import { publish } from "@/server/events/bus";
 import { eliminarConversacion } from "@/server/inbox/eliminar";
 import { serializeConversation, getConversation, updateConversation } from "@/server/inbox/queries";
+import { nombreDeUsuario } from "@/server/inbox/tomar";
 
 export const dynamic = "force-dynamic";
 
@@ -65,18 +64,6 @@ export const PATCH = withAuth(async (session, req: Request, ctx: Params) => {
   }
   return Response.json({ conversation: null });
 });
-
-/** El nombre con el que se firma la conversación. Nunca viene del cliente. */
-async function nombreDeUsuario(userId: string): Promise<string> {
-  const filas = await getDb()
-    .select({ name: schema.user.name })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .limit(1);
-  // Un usuario sin nombre es raro, pero «alguien del equipo» dice más que
-  // dejar el campo vacío: lo que importa es que alguien la tomó.
-  return filas[0]?.name?.trim() || "alguien del equipo";
-}
 
 const FECHA_DE_CITA = new Intl.DateTimeFormat("es-MX", { dateStyle: "long" });
 
