@@ -4652,6 +4652,20 @@ cliente. Queda propuesto, por urgencia: pausar los de robótica con texto de
 agosto, armar la pauta de enero (robótica desde el 9, patinaje hasta el 14) y
 pausar formalmente los de la colonia.
 
+### Tomar una conversación sin derivación (2026-12-30, spec 180)
+
+Pedido del dueño por los vendedores de Blulory: vigilan la bandeja e
+intervienen sin que Blu derive, y esas intervenciones no quedaban firmadas
+(«La tomo yo» solo aparecía con derivación; escribir desde el CRM no marcaba
+nada), así que no entraban en «Mías» ni en «Tomadas por» (178). Ahora el
+botón está siempre que nadie la tenga (rojo con derivación, neutro sin ella)
+y la primera persona que escribe desde el CRM en una conversación sin dueño
+la toma, sin quitársela a quien ya la tiene; `nombreDeUsuario` pasó a
+`src/server/inbox/tomar.ts`, compartido por las dos rutas. 1.853 tests,
+build, desplegado en Blulory (`19d4968`, 14:12). **Pendiente de verificación
+humana:** que un vendedor conteste desde el CRM una conversación sin derivar
+y aparezca como suya.
+
 ### Pendiente
 
 - ~~**No se puede EDITAR una entrada del conocimiento desde la pantalla**~~ —
