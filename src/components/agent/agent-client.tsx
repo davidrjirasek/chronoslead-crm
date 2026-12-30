@@ -599,9 +599,17 @@ function EntryRow({
  * edita a ciegas; uno de una línea no necesita media pantalla. Se mira el
  * texto, con un techo para que la entrada más larga no empuje al resto de la
  * lista fuera de la vista.
+ *
+ * **60 caracteres por renglón, medidos, no estimados.** La primera versión
+ * suponía 90 y en producción se quedó corta: la respuesta de la colonia, de
+ * 253 caracteres, abrió en cuatro filas con la última línea cortada. El
+ * cuadro vive en una columna angosta y el texto envuelve antes de lo que
+ * sugiere su largo. Quedarse largo no molesta a nadie; quedarse corto obliga
+ * a desplazarse dentro del cuadro, que es justo lo que este botón vino a
+ * evitar.
  */
 export function filasPara(texto: string): number {
-  const lineas = texto.split("\n").length + Math.floor(texto.length / 90);
+  const lineas = texto.split("\n").length + Math.floor(texto.length / 60);
   return Math.min(22, Math.max(3, lineas + 1));
 }
 

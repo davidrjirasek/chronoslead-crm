@@ -19,6 +19,14 @@ describe("filasPara", () => {
     expect(filasPara("Sí, atendemos los sábados de 08:00 a 11:30.")).toBe(3);
   });
 
+  it("a la respuesta que se cortó en producción le da espacio de sobra", () => {
+    // La de «¿Tienen colonia de vacaciones?»: 253 caracteres que en la
+    // columna del editor envuelven en cinco renglones. Con el supuesto de 90
+    // por renglón abría en cuatro y escondía el final.
+    const respuestaDeLaColonia = "z".repeat(253);
+    expect(filasPara(respuestaDeLaColonia)).toBeGreaterThanOrEqual(5);
+  });
+
   it("nunca baja de tres filas, ni con la entrada vacía", () => {
     expect(filasPara("")).toBe(3);
   });
