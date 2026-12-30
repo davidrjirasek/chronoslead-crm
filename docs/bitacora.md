@@ -4523,8 +4523,49 @@ Florencia 38, Kevin 38, Yenifer 27, Gastón 19; el diálogo de motivo abre y
 cancela desde la bandeja. **Pedido siguiente de Lucas:** Resultados por
 asesor (tomadas, citas, ganadas, % de cierre).
 
+### Robótica de verano: la fecha ya es un hecho (2026-12-30)
+
+El dueño confirmó que **la Escuela de Robótica de verano empieza el sábado 9
+de enero de 2027**, sábados de 09:00 a 10:00. Antes el conocimiento de
+Colegio Cerritos lo daba como probable —«lo más probable es el 9; se evaluó
+arrancar el 2»— y el agente cerraba con «la fecha exacta se confirma en los
+próximos días». Actualizado el bloque de extracurriculares y la P/R «¿Tienen
+Robótica?».
+
+**Dos cosas que se corrigieron de paso, y que son de redacción, no de datos.**
+La primera, del dueño el 29-dic: el agente decía **«funciona con un solo
+grupo»**, y plantear como escasez algo que nadie preguntó enfría la consulta.
+Va en positivo: «los sábados de 09:00 a 10:00», y recién si piden otro
+horario se aclara que en verano el curso va en esa franja. La segunda es
+propia: la primera versión de la regla decía «sin "a confirmar" ni "en los
+próximos días"». Una instrucción negativa que contiene las palabras
+prohibidas se las mete al modelo en la cabeza; quedó «afirmalos con
+seguridad, nunca como algo tentativo».
+
+**Cómo se cambió.** La pantalla del agente solo deja AGREGAR y BORRAR
+entradas: no hay editar. Borrar y recrear un bloque de 4.200 caracteres lo
+manda al final de la lista y pierde su lugar. El `PATCH /api/kb/{id}` **ya
+existe** y nadie lo llama desde la interfaz — se usó ese, desde la propia
+página, con la sesión abierta. Queda anotado como pendiente: **falta el botón
+de editar**, y mientras no esté, cada corrección de una coma es un borrado y
+un alta.
+
+**Verificado en el Laboratorio**, no en los campos: «quiero anotar a mi hijo
+en robótica en enero, ¿qué días y cuándo empieza?» →  «empieza el sábado 9 de
+enero, con clases los sábados de 09:00 a 10:00», el arancel por partes y el
+número de Caja. Sin «un solo grupo» y sin «próximos días».
+
+Sigue sin confirmar la edición del **año lectivo 2027** (marzo en adelante):
+lo de arriba es solo el verano.
+
 ### Pendiente
 
+- **No se puede EDITAR una entrada del conocimiento desde la pantalla.** Solo
+  agregar y borrar (`src/components/agent/agent-client.tsx`). El
+  `PATCH /api/kb/{id}` ya existe y está probado, pero no hay botón que lo
+  llame, así que cambiar una fecha obliga a borrar y recrear — y un bloque
+  recreado se va al final de la lista. Mordió el 30-dic con la fecha de
+  Robótica; se resolvió llamando al endpoint a mano
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172
   en vivo (23-dic) el agente de Cerritos contestó por su cuenta «para el
   jueves no tengo turnos disponibles» **sin consultarle al motor** — se nota
