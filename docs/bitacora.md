@@ -4558,14 +4558,71 @@ número de Caja. Sin «un solo grupo» y sin «próximos días».
 Sigue sin confirmar la edición del **año lectivo 2027** (marzo en adelante):
 lo de arriba es solo el verano.
 
+### El botón de editar el conocimiento (2026-12-30, tarde)
+
+Lo pidió el dueño apenas se lo conté. El `PATCH /api/kb/{id}` estaba desde
+siempre y ningún botón lo llamaba: la pantalla solo sabía AGREGAR y BORRAR.
+Corregir una fecha era borrar la entrada y reescribirla, y como el alta
+agrega al final, **el bloque recreado perdía su lugar en la lista**.
+
+**Qué quedó.** Un lápiz junto al tacho en cada entrada. Abre en el sitio: la
+pregunta en un campo y la respuesta en un cuadro, o el bloque entero si es
+un bloque. Guardar, Cancelar, y un contador con los topes reales del
+servidor (500 / 4.000 / 8.000) que bloquea el botón antes de que el servidor
+conteste 400 sin explicar cuál de los tres campos se pasó.
+
+**Tres decisiones que no son obvias.**
+
+1. **Las entradas de la lista de precios no tienen lápiz.** La próxima carga
+   las reemplaza enteras: editarlas sería perder el cambio en silencio. El
+   cartel que ya estaba dice dónde se cambian de verdad.
+2. **Al abrir se parte siempre de lo guardado**, nunca del borrador de una
+   edición que se canceló. Mostrar un borrador abandonado como si fuera lo
+   vigente es la forma de publicar algo sin querer.
+3. **Si el guardado falla, el cartel dice qué quedó vigente** —«el agente
+   sigue usando el texto anterior»—. Cerrar la pantalla creyendo que ya
+   cambió es peor que el error.
+
+**El defecto que solo apareció en producción.** El alto del cuadro se calcula
+con el largo del texto, y la primera versión supuso 90 caracteres por
+renglón. La columna del editor es angosta y envuelve antes: la respuesta de
+la colonia, de 253 caracteres, abrió en cuatro filas **con la última línea
+cortada** — justo la molestia que el botón venía a quitar. Medido en la
+pantalla real, no estimado: 60 por renglón. Hubo que desplegar dos veces, y
+está bien que así fuera; en local no se veía porque en local no se miró.
+
+**Cómo se probó, en Cerritos y en vivo.** 40 entradas, 40 lápices. Se abrió
+la P/R «¿Tienen colonia de vacaciones?», se corrigió, se guardó con un clic
+real y se comprobó contra la base. Después el camino infeliz: abrir, escribir
+basura, Cancelar — no quedó nada en la base, y al reabrir aparece lo
+guardado, no la basura. **Y lo que motivaba todo: la entrada siguió en la
+posición 30**, no se fue al final.
+
+**De paso se arregló una contradicción del conocimiento.** El bloque de
+extracurriculares dice «NUNCA le digas Colonia General» y la P/R contestaba
+«La Colonia General de verano es del 1 al 12 de diciembre». La regla estaba
+escrita y el dato la desobedecía. Ahora dice «La Colonia de Vacaciones».
+
+**Y algo para el dueño, que es de negocio y no de código:** esa misma
+respuesta sigue anunciando una colonia **del 1 al 12 de diciembre de 2026**,
+que ya pasó. Lo mismo con los días de patinaje de enero, que terminan el 14.
+Nadie decidió todavía qué se ofrece después.
+
+**El despliegue avisa antes de estar listo.** `/api/health` contestó el commit
+nuevo y la aplicación seguía dando **502** un rato largo: el contenedor nuevo
+responde la API mientras el proxy todavía no cortó. Ya se había medido un
+corte de 49 s el 14-dic. Para verificar en vivo no alcanza con el commit de
+`/api/health`: hay que pedir **una página** y que conteste dos veces seguidas.
+
 ### Pendiente
 
-- **No se puede EDITAR una entrada del conocimiento desde la pantalla.** Solo
-  agregar y borrar (`src/components/agent/agent-client.tsx`). El
-  `PATCH /api/kb/{id}` ya existe y está probado, pero no hay botón que lo
-  llame, así que cambiar una fecha obliga a borrar y recrear — y un bloque
-  recreado se va al final de la lista. Mordió el 30-dic con la fecha de
-  Robótica; se resolvió llamando al endpoint a mano
+- ~~**No se puede EDITAR una entrada del conocimiento desde la pantalla**~~ —
+  **HECHO** el 30-dic y desplegado: lápiz en cada entrada, edición en el
+  sitio, contador con los topes del servidor. Verificado en Cerritos
+- **La Colonia de Vacaciones que anuncia el agente ya pasó.** La P/R sigue
+  ofreciendo «del 1 al 12 de diciembre de 2026», y los días de patinaje de
+  enero terminan el 14. Decisión del dueño: qué se ofrece después, o si se
+  retiran esas entradas hasta que haya edición nueva
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172
   en vivo (23-dic) el agente de Cerritos contestó por su cuenta «para el
   jueves no tengo turnos disponibles» **sin consultarle al motor** — se nota
