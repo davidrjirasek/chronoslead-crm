@@ -4614,15 +4614,56 @@ responde la API mientras el proxy todavía no cortó. Ya se había medido un
 corte de 49 s el 14-dic. Para verificar en vivo no alcanza con el commit de
 `/api/health`: hay que pedir **una página** y que conteste dos veces seguidas.
 
+### La colonia terminó, y al mirar los anuncios apareció otra cosa (2026-12-30)
+
+El dueño: «la colonia de vacaciones ya terminó; en enero solamente va a haber
+escuela de patinaje de verano y escuela de robótica de verano». Y además:
+«no tendría que haber tampoco anuncios activos de la colonia».
+
+**En el conocimiento de Colegio Cerritos** la colonia pasó a «YA TERMINÓ, NO
+SE OFRECE». No se borró a propósito: van a seguir preguntando por
+publicaciones y anuncios viejos, y un agente que no sabe nada contesta peor
+que uno que sabe que terminó. Ahora responde que terminó y ofrece las dos de
+enero. Probado en el Laboratorio con la pregunta tal como llega: «vi un
+anuncio de la colonia, quiero anotar a mi hija de 7 años, ¿sigue abierta?».
+
+**Los anuncios de la colonia no estaban gastando.** Figuran ACTIVE en el
+panel, pero su conjunto tiene fin programado el **11-dic 23:59**: desde el 12
+de diciembre, cero gasto y cero impresiones. «Activo» en Meta no quiere decir
+«entregando» — si el conjunto tiene fecha de fin, el anuncio queda activo y
+mudo. Hay que mirar el `end_time` del conjunto, no el estado del anuncio.
+
+**Lo que apareció buscando eso, y vale más que lo que se buscaba.**
+
+1. **Patinaje tampoco se anuncia.** Vive en la MISMA campaña que la colonia
+   («CERRITOS - COLONIA DE VACACIONES 2026») y terminó el mismo 11-dic. El
+   curso corre hasta el 14 de enero y lleva 19 días sin pauta.
+2. **La única pauta de robótica viva promete una fecha que no existe.** La
+   campaña «22-Jul-2026 Admisiones Robótica» gastó **Gs. 775.280 del 12 al 30
+   de diciembre** y sus textos dicen «en agosto llega a Cerritos», «INICIA:
+   SÁBADO 1 DE AGOSTO» y «las clases ya comenzaron». La familia hace clic con
+   eso en la cabeza y el agente le dice que empieza el 9 de enero. **La
+   contradicción la paga el agente**, y no se arregla en el conocimiento.
+3. **Una campaña con dos productos adentro no se puede apagar a medias.**
+   Apagar la colonia apagaba patinaje. Al armar la de enero, separadas.
+
+No se tocó ningún anuncio: apagar o crear pauta es decisión del dueño y del
+cliente. Queda propuesto, por urgencia: pausar los de robótica con texto de
+agosto, armar la pauta de enero (robótica desde el 9, patinaje hasta el 14) y
+pausar formalmente los de la colonia.
+
 ### Pendiente
 
 - ~~**No se puede EDITAR una entrada del conocimiento desde la pantalla**~~ —
   **HECHO** el 30-dic y desplegado: lápiz en cada entrada, edición en el
   sitio, contador con los topes del servidor. Verificado en Cerritos
-- **La Colonia de Vacaciones que anuncia el agente ya pasó.** La P/R sigue
-  ofreciendo «del 1 al 12 de diciembre de 2026», y los días de patinaje de
-  enero terminan el 14. Decisión del dueño: qué se ofrece después, o si se
-  retiran esas entradas hasta que haya edición nueva
+- ~~**La Colonia de Vacaciones que anuncia el agente ya pasó**~~ — **HECHO**
+  el 30-dic: pasó a «YA TERMINÓ, NO SE OFRECE» y el agente redirige a las dos
+  actividades de enero
+- **Cerritos no está anunciando nada de lo que sí tiene en enero.** Patinaje
+  (hasta el 14) sin pauta desde el 11-dic, y la única campaña viva de
+  robótica promete «INICIA: SÁBADO 1 DE AGOSTO». Propuesto al dueño el
+  30-dic, esperando decisión: pausar las de agosto y armar la de enero
 - **Subir a código la regla «los horarios no se adivinan».** Probando la 172
   en vivo (23-dic) el agente de Cerritos contestó por su cuenta «para el
   jueves no tengo turnos disponibles» **sin consultarle al motor** — se nota
