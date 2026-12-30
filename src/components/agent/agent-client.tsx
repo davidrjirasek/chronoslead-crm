@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Cable, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Cable, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { BrainStatusCard } from "@/components/agent/brain-status-card";
 import {
   externalAnswerLabel,
@@ -379,33 +379,13 @@ function KbSection({
 
         <ul className="space-y-2">
           {entries.map((e) => (
-            <li key={e.id} className="flex items-start gap-2 rounded-md border p-3">
-              <div className="min-w-0 flex-1 text-sm">
-                {e.kind === "qa" ? (
-                  <>
-                    <p className="font-medium">{e.question}</p>
-                    <p className="mt-0.5 text-muted-foreground">{e.answer}</p>
-                  </>
-                ) : (
-                  <>
-                    {listaPreciosIds.includes(e.id) && (
-                      <p className="mb-1 text-xs font-medium text-text-3">
-                        Generado por la lista de precios · se reemplaza en cada carga; se cambia desde Ajustes → Lista de precios
-                      </p>
-                    )}
-                    <p className="whitespace-pre-wrap text-muted-foreground">{e.content}</p>
-                  </>
-                )}
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Eliminar entrada"
-                onClick={() => void remove(e.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </li>
+            <EntryRow
+              key={e.id}
+              entry={e}
+              generada={listaPreciosIds.includes(e.id)}
+              onChanged={onChanged}
+              onRemove={() => void remove(e.id)}
+            />
           ))}
           {entries.length === 0 && (
             <p className="py-2 text-center text-xs text-muted-foreground">
@@ -416,6 +396,213 @@ function KbSection({
       </CardContent>
     </Card>
   );
+}
+
+
+/**
+ * Los topes del servidor (`src/app/api/kb/[id]/route.ts`), repetidos aquí a
+ * propósito: sin ellos el guardado se rechaza con un 400 y la persona no
+ * sabe cuál de los tres campos se pasó ni por cuánto.
+ */
+const TOPE_PREGUNTA = 500;
+const TOPE_RESPUESTA = 4000;
+const TOPE_BLOQUE = 8000;
+
+/**
+ * Una entrada del conocimiento: se lee, se edita en el sitio y se borra.
+ *
+ * **Editar llegó tarde y se notó.** El `PATCH /api/kb/{id}` existía desde el
+ * principio y ningún botón lo llamaba, así que corregir una coma era borrar
+ * la entrada y volver a escribirla. El 30-dic, para cambiar la fecha de
+ * inicio de Robótica, eso significaba recrear a mano un bloque de 4.200
+ * caracteres de Colegio Cerritos — y el bloque recreado se habría ido al
+ * final de la lista, porque el alta agrega al final. Editar en el sitio
+ * conserva el texto y el orden.
+ *
+ * Las entradas que genera la lista de precios NO se editan: la próxima carga
+ * las reemplaza y el cambio se perdería sin que nadie se entere. Ahí el botón
+ * no aparece, y el cartel que ya estaba dice dónde se cambian de verdad.
+ */
+function EntryRow({
+  entry,
+  generada,
+  onChanged,
+  onRemove,
+}: {
+  entry: KbEntry;
+  generada: boolean;
+  onChanged: () => void;
+  onRemove: () => void;
+}) {
+  const [editando, setEditando] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [content, setContent] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const esQa = entry.kind === "qa";
+
+  function abrir() {
+    // Se parte SIEMPRE de lo guardado. Si una edición anterior se canceló, el
+    // borrador que quedó en memoria no es lo que el agente está usando, y
+    // mostrarlo como si lo fuera es la forma de publicar algo sin querer.
+    setQuestion(entry.question ?? "");
+    setAnswer(entry.answer ?? "");
+    setContent(entry.content ?? "");
+    setError(null);
+    setEditando(true);
+  }
+
+  const pregunta = question.trim();
+  const respuesta = answer.trim();
+  const bloque = content.trim();
+  const vacio = esQa ? !pregunta || !respuesta : !bloque;
+  const excedido = esQa
+    ? pregunta.length > TOPE_PREGUNTA || respuesta.length > TOPE_RESPUESTA
+    : bloque.length > TOPE_BLOQUE;
+  const largo = esQa ? respuesta.length : bloque.length;
+  const tope = esQa ? TOPE_RESPUESTA : TOPE_BLOQUE;
+
+  async function guardar() {
+    if (vacio || excedido || guardando) return;
+    setGuardando(true);
+    setError(null);
+    const res = await fetch(`/api/kb/${entry.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(
+        esQa ? { question: pregunta, answer: respuesta } : { content: bloque }
+      ),
+    }).catch(() => null);
+    setGuardando(false);
+    if (!res?.ok) {
+      // Importa decir qué quedó vigente: si no, se cierra la pantalla
+      // creyendo que el agente ya cambió.
+      setError(
+        "No se pudo guardar. El agente sigue usando el texto anterior; probá de nuevo."
+      );
+      return;
+    }
+    setEditando(false);
+    onChanged();
+  }
+
+  if (!editando) {
+    return (
+      <li className="flex items-start gap-2 rounded-md border p-3">
+        <div className="min-w-0 flex-1 text-sm">
+          {esQa ? (
+            <>
+              <p className="font-medium">{entry.question}</p>
+              <p className="mt-0.5 text-muted-foreground">{entry.answer}</p>
+            </>
+          ) : (
+            <>
+              {generada && (
+                <p className="mb-1 text-xs font-medium text-text-3">
+                  Generado por la lista de precios · se reemplaza en cada carga; se cambia desde Ajustes → Lista de precios
+                </p>
+              )}
+              <p className="whitespace-pre-wrap text-muted-foreground">{entry.content}</p>
+            </>
+          )}
+        </div>
+        {!generada && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Editar entrada"
+            onClick={abrir}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Eliminar entrada"
+          onClick={onRemove}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </li>
+    );
+  }
+
+  return (
+    <li className="space-y-2 rounded-md border border-accent-soft bg-accent-tint p-3">
+      {esQa ? (
+        <>
+          <Input
+            aria-label="Pregunta"
+            value={question}
+            onChange={(ev) => setQuestion(ev.target.value)}
+          />
+          <Textarea
+            aria-label="Respuesta"
+            rows={filasPara(answer)}
+            value={answer}
+            onChange={(ev) => setAnswer(ev.target.value)}
+          />
+        </>
+      ) : (
+        <Textarea
+          aria-label="Contenido"
+          rows={filasPara(content)}
+          value={content}
+          onChange={(ev) => setContent(ev.target.value)}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p
+          className={
+            excedido
+              ? "text-xs font-medium text-danger-text"
+              : "text-xs text-text-3"
+          }
+        >
+          {largo.toLocaleString("es-MX")} de {tope.toLocaleString("es-MX")} caracteres
+          {excedido && " · hay que recortar para poder guardar"}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setEditando(false)}
+            disabled={guardando}
+          >
+            Cancelar
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => void guardar()}
+            disabled={vacio || excedido || guardando}
+          >
+            {guardando ? "Guardando…" : "Guardar"}
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs font-medium text-danger-text">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Alto del cuadro de texto. Un bloque de 4.200 caracteres en tres filas se
+ * edita a ciegas; uno de una línea no necesita media pantalla. Se mira el
+ * texto, con un techo para que la entrada más larga no empuje al resto de la
+ * lista fuera de la vista.
+ */
+export function filasPara(texto: string): number {
+  const lineas = texto.split("\n").length + Math.floor(texto.length / 90);
+  return Math.min(22, Math.max(3, lineas + 1));
 }
 
 
