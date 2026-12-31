@@ -4666,6 +4666,17 @@ build, desplegado en Blulory (`19d4968`, 14:12). **Pendiente de verificación
 humana:** que un vendedor conteste desde el CRM una conversación sin derivar
 y aparezca como suya.
 
+### Reservados «blulory», «za-propiedades» y «agente-za-propiedades» (2026-12-31)
+
+La reserva de `blulory` (158) se trajo a main por cherry-pick (`4afc723`) y se
+sumaron `za-propiedades` y `agente-za-propiedades` (`ca8b656`): ZA Group
+Propiedades es ChronosLead Realty, otro producto en su propio proyecto de
+Coolify (`chronoslead-zapropiedades`), con el CRM y el agente Nea en esas dos
+direcciones. Tipos, lint y 1.856 pruebas en verde; subido a GitHub.
+**Sin desplegar en el multicliente**: el redespliegue se llevaría también la
+180 (hoy solo en Blulory) y corta ~49 s a los nueve clientes; decisión del
+dueño. El riesgo mientras tanto es casi nulo: el único que da altas es él.
+
 ### Pendiente
 
 - ~~**No se puede EDITAR una entrada del conocimiento desde la pantalla**~~ —
