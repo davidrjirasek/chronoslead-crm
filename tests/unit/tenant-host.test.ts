@@ -154,6 +154,24 @@ describe("158 — un cliente con instancia propia", () => {
     expect(SLUGS_RESERVADOS.has("blulory")).toBe(true);
   });
 
+  it("«za-propiedades» y su agente tampoco: son ChronosLead Realty, otra aplicación", () => {
+    // ZA Group Propiedades corre en la vertical inmobiliaria de Vocero, en su
+    // propio proyecto de Coolify: el CRM en `za-propiedades.` y el agente Nea,
+    // que recibe el webhook de Meta, en `agente-za-propiedades.`. Las dos
+    // direcciones cuelgan de este dominio y el proxy las enruta allá.
+    for (const slug of ["za-propiedades", "agente-za-propiedades"]) {
+      expect(SLUGS_RESERVADOS.has(slug)).toBe(true);
+      expect(
+        resolveTenantFromHost(`${slug}.chronoslead.com`, "chronoslead.com").kind
+      ).toBe("desconocido");
+    }
+    // Y «za-group», que SÍ es un cliente de esta instancia, sigue siendo válido.
+    expect(resolveTenantFromHost("za-group.chronoslead.com", "chronoslead.com")).toEqual({
+      kind: "tenant",
+      slug: "za-group",
+    });
+  });
+
   it("reservarlo no se lleva puestos los nombres parecidos", () => {
     // La reserva es por nombre exacto: `blulory-motos` sigue siendo un slug
     // válido si algún día hace falta uno dentro de esta instancia.

@@ -64,6 +64,17 @@ export const SLUGS_RESERVADOS = new Set([
    * solo atiende mal. Mismo motivo que `coolify` y `onboarding`.
    */
   "blulory",
+  /**
+   * ZA Group Propiedades tampoco vive acá: es ChronosLead Realty, otro
+   * producto (la vertical inmobiliaria de Vocero, CRM 1.5 + agente Nea) en su
+   * propio proyecto de Coolify. Son DOS direcciones bajo este dominio: el CRM
+   * en `za-propiedades.chronoslead.com` y el agente, que recibe el webhook de
+   * Meta, en `agente-za-propiedades.chronoslead.com`. Mismo motivo que
+   * «blulory»: si alguien diera de alta un cliente con uno de esos nombres,
+   * dos aplicaciones reclamarían la misma dirección.
+   */
+  "za-propiedades",
+  "agente-za-propiedades",
 ]);
 
 /**
